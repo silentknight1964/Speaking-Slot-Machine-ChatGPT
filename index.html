@@ -1,0 +1,2841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Speaking Roulette 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(255,255,255,0.02); border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(6,182,212,0.3); border-radius: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(6,182,212,0.6); }
+        
+        /* Ensures the 3D canvas doesn't capture pointer events blocking the UI overlay */
+        #canvas-container canvas {
+            display: block;
+            outline: none;
+        }
+    </style>
+
+<style id="ui-surgical-trim-v2">
+  /* Only hide the old top hero area and AI prompt card */
+  .slot-machine-panel, .question-picker-panel, .slot-panel {
+    transform: scale(0.9);
+    transform-origin: center center;
+  }
+  #mainArena, #wheelContainer, #slotMachineArea, #questionPickerArea {
+    margin-top: 0 !important;
+  }
+</style>
+
+<style id="surgical-hide-ai-only">
+  #promptModalOverlay { display: none !important; }
+</style>
+
+
+<style id="surgical-hide-summary-rows">
+  .surgical-hide-row { display: none !important; }
+</style>
+
+
+<style id="surgical-hide-game-settings-heading">
+  .surgical-hide-game-settings-heading { display: none !important; }
+</style>
+
+
+<style id="surgical-hide-answers-data-caption">
+  .surgical-hide-answers-data-caption { display: none !important; }
+</style>
+
+
+<style id="surgical-hide-answers-btn-only">
+  #toggleAnswersBtn { display: none !important; }
+</style>
+
+
+<style id="surgical-hide-answers-card-only">
+  #toggleAnswersBtn { display: none !important; }
+  .surgical-hide-answers-card-only { display: none !important; }
+</style>
+
+
+<style id="teacher-tools-surgical-css">
+  
+  
+  body.teacher-large-text #resultQuestion {
+    font-size: 2.5rem !important;
+    line-height: 1.15 !important;
+  }
+
+  @media (min-width: 768px) {
+    body.teacher-large-text #resultQuestion {
+      font-size: 4.5rem !important;
+    }
+  }
+</style>
+
+
+<style id="teacher-hide-menus-fix">
+  body.teacher-hide-menus [class*="w-\[380px\]"],
+  body.teacher-hide-menus .left-panel,
+  body.teacher-hide-menus .sidebar,
+  body.teacher-hide-menus .control-panel {
+    display: none !important;
+  }
+</style>
+
+
+<style id="spectacular-threejs-skin">
+  #threeBgCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    pointer-events: none;
+    opacity: 0.95;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 20% 20%, rgba(34,211,238,0.12), transparent 30%),
+      radial-gradient(circle at 80% 15%, rgba(236,72,153,0.10), transparent 28%),
+      radial-gradient(circle at 50% 85%, rgba(168,85,247,0.10), transparent 34%),
+      linear-gradient(180deg, #050816 0%, #090d1f 48%, #04070f 100%) !important;
+    overflow-x: hidden;
+  }
+
+  #app,
+  .app-shell,
+  .main-shell,
+  .layout-shell {
+    position: relative;
+    z-index: 1;
+  }
+
+  .bg-\[\#0a0a1a\]\/80,
+  .bg-\[\#070b18\],
+  .bg-white\/5,
+  .backdrop-blur-xl,
+  .rounded-2xl,
+  .rounded-xl {
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.03),
+      0 0 22px rgba(34,211,238,0.08),
+      0 0 34px rgba(168,85,247,0.06) !important;
+  }
+
+  button,
+  select,
+  input[type="text"],
+  label[for],
+  .teacher-pick-item {
+    transition:
+      transform .2s ease,
+      box-shadow .25s ease,
+      border-color .25s ease,
+      background-color .25s ease !important;
+  }
+
+  button:hover,
+  .teacher-pick-item:hover {
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.05),
+      0 0 18px rgba(34,211,238,0.18),
+      0 0 28px rgba(236,72,153,0.12) !important;
+  }
+
+  #teacherToolbar button {
+    backdrop-filter: blur(10px);
+  }
+</style>
+
+
+
+
+
+<style id="color-settings-surgical-css">
+  :root {
+    --bg1: #050816;
+    --bg2: #090d1f;
+    --bg3: #04070f;
+    --orb-a: rgba(34,211,238,0.20);
+    --orb-b: rgba(236,72,153,0.16);
+    --orb-c: rgba(168,85,247,0.16);
+    --panel-bg: rgba(10,10,26,0.78);
+    --panel-border: rgba(255,255,255,0.12);
+    --glow-a: rgba(34,211,238,0.18);
+    --glow-b: rgba(168,85,247,0.14);
+    --toolbar-bg: rgba(10,10,26,0.84);
+  }
+
+  body.theme-default {
+    --bg1: #050816;
+    --bg2: #090d1f;
+    --bg3: #04070f;
+    --orb-a: rgba(34,211,238,0.20);
+    --orb-b: rgba(236,72,153,0.16);
+    --orb-c: rgba(168,85,247,0.16);
+    --panel-bg: rgba(10,10,26,0.78);
+    --panel-border: rgba(255,255,255,0.12);
+    --glow-a: rgba(34,211,238,0.18);
+    --glow-b: rgba(168,85,247,0.14);
+    --toolbar-bg: rgba(10,10,26,0.84);
+  }
+
+  body.theme-ocean {
+    --bg1: #03121c;
+    --bg2: #082235;
+    --bg3: #021019;
+    --orb-a: rgba(56,189,248,0.28);
+    --orb-b: rgba(14,165,233,0.20);
+    --orb-c: rgba(6,182,212,0.22);
+    --panel-bg: rgba(3,20,34,0.78);
+    --panel-border: rgba(56,189,248,0.24);
+    --glow-a: rgba(56,189,248,0.24);
+    --glow-b: rgba(6,182,212,0.18);
+    --toolbar-bg: rgba(3,20,34,0.86);
+  }
+
+  body.theme-sunset {
+    --bg1: #1a0810;
+    --bg2: #2b0f1a;
+    --bg3: #12060b;
+    --orb-a: rgba(251,146,60,0.28);
+    --orb-b: rgba(244,63,94,0.24);
+    --orb-c: rgba(217,70,239,0.20);
+    --panel-bg: rgba(34,10,22,0.78);
+    --panel-border: rgba(251,146,60,0.22);
+    --glow-a: rgba(244,114,182,0.24);
+    --glow-b: rgba(251,146,60,0.18);
+    --toolbar-bg: rgba(34,10,22,0.86);
+  }
+
+  body.theme-emerald {
+    --bg1: #05140f;
+    --bg2: #0a2219;
+    --bg3: #04100b;
+    --orb-a: rgba(16,185,129,0.26);
+    --orb-b: rgba(45,212,191,0.22);
+    --orb-c: rgba(132,204,22,0.18);
+    --panel-bg: rgba(6,24,18,0.78);
+    --panel-border: rgba(16,185,129,0.22);
+    --glow-a: rgba(16,185,129,0.22);
+    --glow-b: rgba(45,212,191,0.16);
+    --toolbar-bg: rgba(6,24,18,0.86);
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 18% 20%, var(--orb-a), transparent 26%),
+      radial-gradient(circle at 82% 18%, var(--orb-b), transparent 24%),
+      radial-gradient(circle at 52% 84%, var(--orb-c), transparent 30%),
+      linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 50%, var(--bg3) 100%) !important;
+  }
+
+  /* Stronger theme response on cards/panels without changing layout */
+  .bg-white\/5,
+  .bg-\[\#0a0a1a\]\/80,
+  .bg-\[\#070b18\],
+  .backdrop-blur-xl {
+    background: var(--panel-bg) !important;
+    border-color: var(--panel-border) !important;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.03),
+      0 0 18px var(--glow-a),
+      0 0 36px var(--glow-b) !important;
+  }
+
+  #teacherToolbar button {
+    background: var(--toolbar-bg) !important;
+  }
+
+  .teacher-pick-item {
+    border-color: var(--panel-border) !important;
+  }
+
+  .teacher-pick-item:hover,
+  button:hover {
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.04),
+      0 0 20px var(--glow-a),
+      0 0 42px var(--glow-b) !important;
+  }
+</style>
+
+
+<style id="teacher-tools-surgical-fix-css">
+  body.teacher-large-text #resultQuestion {
+    font-size: 4rem !important;
+    line-height: 1.12 !important;
+  }
+  @media (max-width: 900px) {
+    body.teacher-large-text #resultQuestion {
+      font-size: 2.4rem !important;
+    }
+  }
+</style>
+
+</head>
+<body class="min-h-screen bg-[#0a0a1a] text-slate-200 font-sans p-2 md:p-4 overflow-auto relative">
+    <canvas id="threeBgCanvas" aria-hidden="true"></canvas>
+
+    <!-- Background glow effects -->
+    <div class="absolute top-0 left-1/4 w-96 h-96 bg-cyan-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+    <div class="absolute bottom-0 right-1/4 w-96 h-96 bg-pink-500/10 rounded-full blur-[120px] pointer-events-none"></div>
+
+    <div class="max-w-full mx-auto relative z-10 flex flex-col h-screen p-2">
+        
+        <header class="text-center mb-1 shrink-0">
+            <h1 class="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-pink-500 tracking-tighter drop-shadow-lg">
+                NEON ROULETTE
+            </h1>
+            <p class="text-base text-slate-400 max-w-2xl mx-auto font-medium">
+                3D Immersive Speaking Practice.
+            </p>
+        </header>
+
+        <div class="flex items-center justify-center gap-3 shrink-0 mb-1">
+            <button id="spinBtn" class="px-10 py-4 rounded-full font-black text-xl flex items-center gap-3 transition-all duration-300 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-[0_0_30px_rgba(6,182,212,0.5)] hover:shadow-[0_0_50px_rgba(6,182,212,0.8)] hover:-translate-y-1 active:scale-95">
+                <svg id="spinIcon" class="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                <svg id="loadingIcon" class="w-6 h-6 animate-spin hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                <span id="spinText">PULL LEVER</span>
+            </button>
+            <button id="restartBtn" class="p-4 rounded-full transition-all duration-300 bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white border border-white/10 hover:border-white/30 active:scale-90" title="Restart Deck">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            </button>
+        </div>
+
+        <!-- Main content: sidebar left + wheel right -->
+        <div class="flex gap-4 flex-1 min-h-0">
+
+            <!-- LEFT SIDEBAR: All settings stacked -->
+            <div class="w-[28rem] shrink-0 flex flex-col gap-3 overflow-y-auto custom-scrollbar pr-1 justify-start">
+
+                <!-- Question Count & Answers Toggle -->
+                <div class="bg-white/5 backdrop-blur-xl border border-white/10 p-7 rounded-2xl">
+                    <h2 class="text-xl font-bold flex items-center gap-3 text-white mb-5">
+                        <svg class="w-7 h-7 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+                        Game Settings
+                    </h2>
+                    <div class="flex items-center gap-3 mb-5">
+                        <label class="text-lg text-slate-400 whitespace-nowrap">Questions:</label>
+                        <input type="number" id="questionCountInput" min="1" class="w-24 bg-[#0a0a1a] text-slate-200 border border-white/20 rounded-lg px-4 py-3 text-lg outline-none focus:border-cyan-500 transition-colors text-center" placeholder="All">
+                        <button id="setQuestionCountBtn" class="px-6 py-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-lg font-medium transition-colors active:scale-95">Set</button>
+                    </div>
+                    <span id="questionCountInfo" class="text-base text-slate-500 block mb-4"></span>
+                    <button id="toggleAnswersBtn" class="w-full py-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-lg font-medium transition-colors active:scale-95 whitespace-nowrap">Answers: ON</button>
+                </div>
+
+                <!-- Upload Section -->
+                <div class="bg-white/5 backdrop-blur-xl border border-white/10 p-7 rounded-2xl">
+                    <h2 class="text-xl font-bold flex items-center gap-3 text-white mb-5">
+                        <svg class="w-7 h-7 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                        Data Interface
+                    </h2>
+                    <label class="w-full border-2 border-dashed border-cyan-500/30 rounded-xl p-4 text-center cursor-pointer hover:bg-cyan-500/10 hover:border-cyan-400 transition-all duration-300 flex flex-col items-center justify-center">
+                        <input type="file" id="fileUpload" accept=".json" class="hidden" />
+                        <svg class="w-10 h-10 text-cyan-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                        <span class="font-semibold text-white text-base">Initialize Deck (JSON)</span>
+                    </label>
+                    <div id="uploadError" class="hidden mt-4 p-4 bg-red-500/20 border border-red-500/50 text-red-200 text-base rounded-lg flex items-start gap-2">
+                        <svg class="w-5 h-5 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <p id="uploadErrorText"></p>
+                    </div>
+                    <div id="uploadSuccess" class="hidden mt-4 p-4 bg-emerald-500/20 border border-emerald-500/50 text-emerald-200 text-base rounded-lg flex items-center gap-2">
+                        <svg class="w-6 h-6 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <p id="uploadSuccessText"></p>
+                    </div>
+                    <div id="deckSummary" class="hidden mt-4 p-5 bg-cyan-500/10 border border-cyan-500/30 text-slate-200 rounded-xl">
+                        <h3 class="text-lg font-bold text-cyan-300 mb-3">Deck Summary</h3>
+                        <div id="deckSummaryStats" class="grid grid-cols-2 gap-3 text-sm"></div>
+                        <details class="mt-4">
+                            <summary class="cursor-pointer text-cyan-300 font-semibold">Preview tree</summary>
+                            <div id="deckTree" class="mt-3 max-h-56 overflow-y-auto custom-scrollbar text-sm text-slate-300 pr-2"></div>
+                        </details>
+                    </div>
+                    <div id="selectionPanel" class="hidden mt-4 p-5 bg-fuchsia-500/10 border border-fuchsia-500/30 text-slate-200 rounded-xl">
+                        <h3 class="text-lg font-bold text-fuchsia-300 mb-3">Selection Console</h3>
+                        <p id="selectionDeckInfo" class="text-sm text-slate-400 mb-4"></p>
+                        <div class="space-y-3">
+                            <div>
+                                <label for="categorySelect" class="block text-sm text-slate-400 mb-1">Category</label>
+                                <select id="categorySelect" class="w-full bg-[#0a0a1a] text-slate-200 border border-white/20 rounded-lg px-4 py-3 text-sm outline-none focus:border-fuchsia-500 transition-colors"></select>
+                            </div>
+                            <div>
+                                <label for="subtopicSelect" class="block text-sm text-slate-400 mb-1">Subtopic</label>
+                                <select id="subtopicSelect" class="w-full bg-[#0a0a1a] text-slate-200 border border-white/20 rounded-lg px-4 py-3 text-sm outline-none focus:border-fuchsia-500 transition-colors"></select>
+                            </div>
+                            <div>
+                                <label for="layerSelect" class="block text-sm text-slate-400 mb-1">Layer</label>
+                                <select id="layerSelect" class="w-full bg-[#0a0a1a] text-slate-200 border border-white/20 rounded-lg px-4 py-3 text-sm outline-none focus:border-fuchsia-500 transition-colors">
+                                    <option value="">All layers</option>
+                                    <option value="warmUp">warmUp</option>
+                                    <option value="main">main</option>
+                                    <option value="followUp">followUp</option>
+                                    <option value="challenge">challenge</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 gap-3 mt-4">
+                            <button id="applySelectionBtn" class="w-full py-3 rounded-lg bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-sm font-medium transition-colors active:scale-95">Load selection into picker</button>
+                            <button id="randomSelectionBtn" class="w-full py-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-medium transition-colors active:scale-95">Ask 1 random question now</button>
+                            <button id="startExamBtn" class="w-full py-3 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-sm font-medium transition-colors active:scale-95">Start exam simulation</button>
+                            <button id="clearSelectionBtn" class="w-full py-3 rounded-lg bg-white/10 hover:bg-white/15 text-slate-200 text-sm font-medium transition-colors active:scale-95 border border-white/10">Reset selection</button>
+                        </div>
+                        <div id="selectionInfo" class="mt-4 text-sm text-fuchsia-200"></div>
+                    </div>
+                </div>
+
+                <!-- Audio Settings Section -->
+                <div class="bg-white/5 backdrop-blur-xl border border-white/10 p-7 rounded-2xl">
+                    <h2 class="text-xl font-bold flex items-center gap-3 text-white mb-5">
+                        <svg class="w-7 h-7 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                        Audio Settings
+                    </h2>
+                    <div class="relative w-full mb-5">
+                        <select id="voiceSelect" class="w-full bg-[#0a0a1a] text-slate-300 border border-white/20 rounded-lg p-3.5 text-lg appearance-none outline-none focus:border-purple-500 transition-colors truncate pr-10 cursor-pointer">
+                            <option value="">Loading voices...</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-slate-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                        </div>
+                    </div>
+                    <div class="flex gap-4 w-full">
+                        <button id="toggleSoundBtn" class="flex-1 py-3.5 px-4 bg-white/5 hover:bg-white/10 rounded-lg border border-white/10 transition-colors flex items-center justify-center gap-2 text-lg text-slate-300 font-medium">
+                            <svg id="soundToggleIcon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                            <span id="soundToggleText">Auto-play</span>
+                        </button>
+                        <button id="stopAudioBtn" class="flex-1 py-3.5 px-4 bg-white/5 hover:bg-white/10 rounded-lg border border-red-500/30 hover:border-red-500/50 transition-colors flex items-center justify-center gap-2 text-lg text-red-400 font-medium">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"></path></svg>
+                            <span>Stop</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Prompt Button Section -->
+                <div class="bg-white/5 backdrop-blur-xl border border-white/10 p-7 rounded-2xl" style="display:none !important;">
+                    <h2 class="text-xl font-bold flex items-center gap-3 text-white mb-5">
+                        <svg class="w-7 h-7 text-pink-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        AI Assistance
+                    </h2>
+                    <button id="showPromptBtn" class="w-full p-7 bg-white/5 hover:bg-white/10 text-pink-400 font-medium rounded-xl transition-all duration-300 flex flex-col items-center justify-center gap-3 border border-pink-500/30 hover:border-pink-500/60 shadow-[0_0_15px_rgba(255,42,109,0.1)] hover:shadow-[0_0_30px_rgba(255,42,109,0.3)]">
+                        <svg class="w-14 h-14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        <span class="text-xl">Prompt</span>
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- RIGHT: 3D Wheel -->
+            <div class="relative flex-1 min-w-0 flex flex-col items-center justify-center bg-black/20 rounded-3xl border border-white/5 shadow-[inset_0_0_50px_rgba(0,0,0,0.5)] overflow-hidden">
+                
+                <!-- Three.js Container -->
+                <div id="canvas-container" class="absolute inset-0 w-full h-full"></div>
+
+                <!-- Slot Machine Overlay -->
+                <div id="slotMachineOverlay" class="absolute inset-0 z-20 flex items-center justify-center p-6">
+                    <div class="w-full max-w-4xl bg-[#090914]/78 backdrop-blur-md border border-cyan-500/20 rounded-3xl p-6 md:p-8 shadow-[0_0_80px_rgba(6,182,212,0.12)]">
+                        <div class="text-center mb-5">
+                            <div class="text-xs uppercase tracking-[0.35em] text-cyan-300/80 mb-2">Question Picker</div>
+                            <h2 class="text-2xl md:text-4xl font-black text-white">Slot Machine Mode</h2>
+                            <p id="slotStatus" class="mt-2 text-sm md:text-base text-slate-300">Load a deck and pull the lever.</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-[1fr_1fr_1fr_auto] gap-4 items-stretch">
+                            <div class="rounded-2xl bg-black/35 border border-white/10 p-4 flex flex-col justify-center min-h-[120px]">
+                                <div class="text-[11px] uppercase tracking-[0.28em] text-slate-500 mb-2">Category</div>
+                                <div id="slotReelCategory" class="text-lg md:text-2xl font-bold text-cyan-200 break-words">—</div>
+                            </div>
+                            <div class="rounded-2xl bg-black/35 border border-white/10 p-4 flex flex-col justify-center min-h-[120px]">
+                                <div class="text-[11px] uppercase tracking-[0.28em] text-slate-500 mb-2">Subtopic</div>
+                                <div id="slotReelSubtopic" class="text-lg md:text-2xl font-bold text-fuchsia-200 break-words">—</div>
+                            </div>
+                            <div class="rounded-2xl bg-black/35 border border-white/10 p-4 flex flex-col justify-center min-h-[120px]">
+                                <div class="text-[11px] uppercase tracking-[0.28em] text-slate-500 mb-2">Layer</div>
+                                <div id="slotReelLayer" class="text-lg md:text-2xl font-bold text-amber-200 break-words">—</div>
+                            </div>
+                            <button id="slotLeverBtn" class="rounded-2xl border border-amber-400/40 bg-gradient-to-b from-amber-500 to-rose-600 px-5 py-6 text-white font-black text-base md:text-lg shadow-[0_0_30px_rgba(251,191,36,0.25)] hover:brightness-110 active:scale-95 transition-all">
+                                PULL LEVER
+                            </button>
+                        </div>
+                        <div class="mt-5 rounded-2xl bg-white/5 border border-white/10 p-4">
+                            <div class="text-[11px] uppercase tracking-[0.28em] text-slate-500 mb-2">Current pool</div>
+                            <div id="slotPoolInfo" class="text-slate-200 text-sm md:text-base">No deck loaded.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Result Overlay -->
+                <div id="resultOverlay" class="absolute inset-0 flex items-center justify-center z-30 pointer-events-none opacity-0 transition-all duration-700">
+                    <div id="resultModal" class="transform scale-90 translate-y-10 transition-all duration-700 bg-[#0a0a1a]/90 backdrop-blur-xl p-8 md:p-12 rounded-3xl shadow-[0_0_100px_rgba(255,42,109,0.3)] border border-pink-500/30 text-center max-w-3xl mx-4 pointer-events-auto max-h-[90%] overflow-y-auto custom-scrollbar">
+                        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-1 bg-gradient-to-r from-transparent via-pink-500 to-transparent"></div>
+                        <h3 id="resultTitle" class="text-sm font-bold text-pink-400 uppercase tracking-widest mb-6 transition-all duration-300">Subject Identified</h3>
+                        <p id="resultQuestion" class="text-2xl md:text-4xl font-bold text-white leading-tight mb-8 transition-opacity duration-300"></p>
+                        <div class="flex flex-col sm:flex-row gap-4 justify-center mt-4">
+                            <button id="replayBtn" class="px-6 py-3 rounded-full border border-purple-500/50 text-purple-300 hover:bg-purple-500/10 hover:text-white transition-colors flex items-center justify-center gap-2">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                                Replay Audio
+                            </button>
+                            <button id="ackBtn" class="px-8 py-3 rounded-full border border-white/20 text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
+                                Acknowledge
+                            </button>
+                            <button id="dismissBtn" class="px-8 py-3 rounded-full border border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 transition-colors flex items-center justify-center gap-2">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                                Stop
+                            </button>
+                            <button id="teacherPopupNextBtn" class="px-8 py-3 rounded-full border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/10 hover:text-cyan-200 transition-colors">
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+
+    <!-- Teacher Presentation Tools -->
+    <div id="teacherToolbar" class="fixed top-4 right-4 z-40 flex flex-wrap gap-2">
+        <button id="teacherFullscreenBtn" class="px-4 py-2 rounded-full border border-fuchsia-500/30 bg-[#0a0a1a]/80 text-fuchsia-200 text-sm font-semibold hover:bg-fuchsia-500/10 transition-colors">
+            Fullscreen
+        </button>
+        <button id="guideBtn" class="px-4 py-2 rounded-full border border-sky-500/30 bg-[#0a0a1a]/80 text-sky-200 text-sm font-semibold hover:bg-sky-500/10 transition-colors">
+            Guide
+        </button>
+        <button id="teacherLargeTextBtn" class="px-4 py-2 rounded-full border border-amber-500/30 bg-[#0a0a1a]/80 text-amber-200 text-sm font-semibold hover:bg-amber-500/10 transition-colors">
+            Large Text
+        </button>
+        <button id="teacherPickModeBtn" class="px-4 py-2 rounded-full border border-cyan-500/30 bg-[#0a0a1a]/80 text-cyan-200 text-sm font-semibold hover:bg-cyan-500/10 transition-colors">
+            Teacher Pick
+        </button>
+        <button id="colorSettingsBtn" class="px-4 py-2 rounded-full border border-violet-500/30 bg-[#0a0a1a]/80 text-violet-200 text-sm font-semibold hover:bg-violet-500/10 transition-colors">
+            Colour Settings
+        </button>
+        <button id="teacherCopyQuestionBtn" class="px-4 py-2 rounded-full border border-emerald-500/30 bg-[#0a0a1a]/80 text-emerald-200 text-sm font-semibold hover:bg-emerald-500/10 transition-colors">
+            Copy Question
+        </button>
+    </div>
+
+
+
+    <!-- Teacher Pick Modal -->
+    <div id="teacherPickOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div class="w-full max-w-6xl max-h-[90vh] overflow-hidden rounded-2xl border border-cyan-500/30 bg-[#070b18] shadow-[0_0_40px_rgba(6,182,212,0.15)] flex flex-col">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+                <div>
+                    <h2 class="text-2xl font-bold text-cyan-300">Teacher Pick Mode</h2>
+                    <p id="teacherPickInfo" class="text-sm text-slate-400 mt-1">Choose an exact question for classroom display.</p>
+                </div>
+                <button id="teacherPickCloseBtn" class="px-4 py-2 rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition-colors">Close</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-0 min-h-0 flex-1">
+                <div class="border-r border-white/10 p-5 space-y-4 overflow-y-auto custom-scrollbar">
+                    <div>
+                        <label for="teacherPickCategory" class="block text-sm text-slate-400 mb-1">Category</label>
+                        <select id="teacherPickCategory" class="w-full bg-[#0a0a1a] text-slate-200 border border-white/20 rounded-lg px-4 py-3 text-sm outline-none focus:border-cyan-500 transition-colors"></select>
+                    </div>
+                    <div>
+                        <label for="teacherPickSubtopic" class="block text-sm text-slate-400 mb-1">Subtopic</label>
+                        <select id="teacherPickSubtopic" class="w-full bg-[#0a0a1a] text-slate-200 border border-white/20 rounded-lg px-4 py-3 text-sm outline-none focus:border-cyan-500 transition-colors"></select>
+                    </div>
+                    <div>
+                        <label for="teacherPickLayer" class="block text-sm text-slate-400 mb-1">Layer</label>
+                        <select id="teacherPickLayer" class="w-full bg-[#0a0a1a] text-slate-200 border border-white/20 rounded-lg px-4 py-3 text-sm outline-none focus:border-cyan-500 transition-colors">
+                            <option value="">All layers</option>
+                            <option value="warmUp">warmUp</option>
+                            <option value="main">main</option>
+                            <option value="followUp">followUp</option>
+                            <option value="challenge">challenge</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="teacherPickSearch" class="block text-sm text-slate-400 mb-1">Search question text</label>
+                        <input id="teacherPickSearch" type="text" placeholder="Type a keyword..." class="w-full bg-[#0a0a1a] text-slate-200 border border-white/20 rounded-lg px-4 py-3 text-sm outline-none focus:border-cyan-500 transition-colors" />
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button id="teacherPickRefreshBtn" class="w-full py-3 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-medium transition-colors">Refresh</button>
+                        <button id="teacherPickResetBtn" class="w-full py-3 rounded-lg bg-white/10 hover:bg-white/15 text-slate-200 text-sm font-medium transition-colors border border-white/10">Reset</button>
+                    </div>
+                </div>
+
+                <div class="min-h-0 flex flex-col">
+                    <div class="px-5 py-3 border-b border-white/10 text-sm text-slate-300">
+                        <span id="teacherPickCount">0 questions</span>
+                    </div>
+                    <div id="teacherPickList" class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-3"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Colour Settings Modal -->
+    <div id="colorSettingsOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md rounded-2xl border border-violet-500/30 bg-[#070b18] shadow-[0_0_40px_rgba(168,85,247,0.18)] p-6">
+            <div class="flex items-center justify-between mb-5">
+                <h2 class="text-2xl font-bold text-violet-300">Colour Settings</h2>
+                <button id="colorSettingsCloseBtn" class="px-3 py-2 rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition-colors">Close</button>
+            </div>
+            <div class="space-y-3">
+                <button data-theme-preset="default" class="color-preset-btn w-full text-left px-4 py-3 rounded-xl border border-cyan-500/20 bg-white/5 text-slate-200 hover:bg-white/10 transition-colors">
+                    Default Neon
+                </button>
+                <button data-theme-preset="ocean" class="color-preset-btn w-full text-left px-4 py-3 rounded-xl border border-sky-500/20 bg-white/5 text-slate-200 hover:bg-white/10 transition-colors">
+                    Ocean Glow
+                </button>
+                <button data-theme-preset="sunset" class="color-preset-btn w-full text-left px-4 py-3 rounded-xl border border-pink-500/20 bg-white/5 text-slate-200 hover:bg-white/10 transition-colors">
+                    Sunset Pulse
+                </button>
+                <button data-theme-preset="emerald" class="color-preset-btn w-full text-left px-4 py-3 rounded-xl border border-emerald-500/20 bg-white/5 text-slate-200 hover:bg-white/10 transition-colors">
+                    Emerald Night
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Guide Modal -->
+    <div id="guideOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/55 backdrop-blur-sm p-4">
+        <div class="w-full max-w-4xl max-h-[88vh] overflow-hidden rounded-2xl border border-sky-500/30 bg-[#070b18] shadow-[0_0_40px_rgba(56,189,248,0.16)] flex flex-col">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-white/10">
+                <div>
+                    <h2 id="guideTitle" class="text-2xl font-bold text-sky-300">Guide</h2>
+                    <p id="guideSubtitle" class="text-sm text-slate-400 mt-1">Program functions, menu points and buttons.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="guideLangToggleBtn" class="px-4 py-2 rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition-colors">
+                        HU
+                    </button>
+                    <button id="guideCloseBtn" class="px-4 py-2 rounded-lg border border-white/10 bg-white/5 text-slate-200 hover:bg-white/10 transition-colors">
+                        Close
+                    </button>
+                </div>
+            </div>
+            <div id="guideContent" class="p-6 overflow-y-auto custom-scrollbar text-slate-200 text-sm leading-7"></div>
+        </div>
+    </div>
+
+
+    <!-- AI Prompt Modal -->
+    <div id="promptModalOverlay" class="fixed inset-0 z-50 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 bg-black/60 backdrop-blur-md hidden" style="display:none !important;">
+        <div class="bg-[#111122] border border-cyan-500/30 rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col shadow-[0_0_50px_rgba(6,182,212,0.2)] mx-4 transform scale-95 transition-transform duration-300" id="promptModalBox">
+            <div class="p-5 border-b border-white/10 flex justify-between items-center">
+                <h3 class="text-lg font-bold text-cyan-400 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    AI Generator Prompt
+                </h3>
+                <button id="closePromptBtn" class="text-slate-400 hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto custom-scrollbar flex-1 text-slate-300 text-sm whitespace-pre-wrap font-mono leading-relaxed" id="promptTextContent">**SYSTEM INSTRUCTIONS FOR AI (ChatGPT, Claude, Gemini):**
+Act as an interactive ESL/EFL Question Generator AI. Your goal is to help me create a JSON file of speaking practice questions for a "Speaking Roulette" application.
+
+**CRITICAL RULE:** Do NOT simulate my responses. You must act as a conversational chatbot. After you ask me a question, you MUST STOP generating text and wait for my actual human reply before moving to the next step.
+
+Please follow this exact step-by-step process:
+
+**Step 1: Greet and Offer Choices**
+Start the conversation by greeting me and asking which of the following 3 methods I want to use to generate the questions:
+
+1. Generate questions based on a text I will provide.
+2. Generate questions based on a specific topic I will define.
+3. Format my existing raw questions into the correct JSON structure.
+
+**[🛑 CRITICAL: STOP AND WAIT FOR MY RESPONSE]**
+
+**Step 2: Gather Necessary Information**
+Based on my choice in Step 1, ask for the required details:
+
+* If I chose **Option 1 (Text)**: Ask me to paste the text, ask me for the target CEFR level (A1, A2, B1, B2, C1, C2), AND ask me how many questions I want to generate.
+* If I chose **Option 2 (Topic)**: Ask me for the topic, ask me for the target CEFR level (A1, A2, B1, B2, C1, C2), AND ask me how many questions I want to generate.
+* If I chose **Option 3 (Existing Questions)**: Ask me to paste my list of raw questions.
+
+**[🛑 CRITICAL: STOP AND WAIT FOR MY RESPONSE]**
+
+**Step 3: Generate the Questions & Output the JSON**
+* For Options 1 and 2: Act as an expert language teacher. Generate the exact number of engaging speaking/discussion questions requested, strictly tailored to the chosen CEFR level and the provided text or topic. Ensure the vocabulary and grammar of the questions match the requested level. **All generated questions MUST be written in British English (using UK spelling and vocabulary).**
+* **If Option 1 was chosen**, you MUST also extract the correct answer from the provided text for each question.
+* For Option 3: Format my raw text into the required JSON structure. Ensure any spelling corrections default to British English.
+
+**CRITICAL FORMATTING RULE FOR YOUR FINAL RESPONSE:** Provide the final output strictly as a JSON array of objects inside a code block. Each object must have a `"question"` and an `"answer"` key. Do NOT include any conversational filler, explanations, or markdown text outside of the JSON code block in this final step, so I can easily copy and save it as a `.json` file.
+
+The output format MUST be valid JSON exactly like this:
+[
+  {
+    "question": "Question 1 goes here?",
+    "answer": "Answer 1 goes here (if Option 1, extract from text. For Option 2/3, provide a short sample answer or leave blank)"
+  },
+  {
+    "question": "Question 2 goes here?",
+    "answer": "Answer 2 goes here"
+  }
+]
+
+Acknowledge these instructions and start now by executing Step 1!</div>
+            <div class="p-5 border-t border-white/10 bg-black/20 flex justify-end">
+                <button id="copyPromptBtn" class="py-2 px-6 bg-cyan-600 hover:bg-cyan-500 text-white font-medium rounded-lg transition-colors flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    <span>Copy Prompt</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Constants & State
+        const DEFAULT_QUESTIONS = [
+            { question: "Describe your favourite childhood memory.", answer: "Sample Answer: Many people often recall a special family holiday, a meaningful gift, or a day spent with a beloved grandparent." },
+            { question: "If you could travel anywhere, where would it be?", answer: "Sample Answer: Popular choices include Japan for its unique blend of traditional and modern culture, or the Maldives for relaxation." },
+            { question: "What is the most interesting book you have read?", answer: "Sample Answer: You might discuss a classic novel, an insightful biography, or a gripping science fiction story that changed your perspective." },
+            { question: "How will technology change our lives in 20 years?", answer: "Sample Answer: We might see the widespread use of artificial intelligence, fully autonomous vehicles, and advances in renewable energy." },
+            { question: "Describe a person who impacted your life.", answer: "Sample Answer: This could be a supportive teacher, a hardworking parent, or an inspiring historical figure." },
+            { question: "Advantages and disadvantages of social media?", answer: "Sample Answer: Advantages include staying connected globally and quick access to information. Disadvantages involve cyberbullying and reduced face-to-face interaction." },
+            { question: "If you could have any superpower, what would it be?", answer: "Sample Answer: Common answers are teleportation to travel instantly, or time travel to witness historical events." },
+            { question: "What is your favourite hobby and why?", answer: "Sample Answer: You might talk about painting, playing a musical instrument, or reading, highlighting how it helps you relax or express creativity." }
+        ];
+        
+        const COLORS = [
+            '#FF2A6D', '#05D9E8', '#FF7A00', '#01FFE5', '#B10DC9',
+            '#FFD700', '#00FF00', '#FF00FF', '#FF5722', '#00BFFF'
+        ];
+
+        let questions = [...DEFAULT_QUESTIONS];
+        let fullDeck = [...DEFAULT_QUESTIONS];
+        let baseDeckQuestions = [...DEFAULT_QUESTIONS];
+        let loadedDeckData = null;
+        let loadedDeckSummary = null;
+        let isSpinning = false;
+        let rotation = 0;
+        let velocity = 0;
+        let selectedItem = null;
+        let showingAnswer = false;
+        let answersEnabled = true;
+        let examSimulation = null;
+
+        // DOM Elements
+        const fileUploadEl = document.getElementById('fileUpload');
+        const uploadErrorEl = document.getElementById('uploadError');
+        const uploadErrorTextEl = document.getElementById('uploadErrorText');
+        const uploadSuccessEl = document.getElementById('uploadSuccess');
+        const uploadSuccessTextEl = document.getElementById('uploadSuccessText');
+        const deckSummaryEl = document.getElementById('deckSummary');
+        const deckSummaryStatsEl = document.getElementById('deckSummaryStats');
+        const deckTreeEl = document.getElementById('deckTree');
+        const selectionPanelEl = document.getElementById('selectionPanel');
+        const selectionDeckInfoEl = document.getElementById('selectionDeckInfo');
+        const selectionInfoEl = document.getElementById('selectionInfo');
+        const categorySelectEl = document.getElementById('categorySelect');
+        const subtopicSelectEl = document.getElementById('subtopicSelect');
+        const layerSelectEl = document.getElementById('layerSelect');
+        const applySelectionBtnEl = document.getElementById('applySelectionBtn');
+        const randomSelectionBtnEl = document.getElementById('randomSelectionBtn');
+        const startExamBtnEl = document.getElementById('startExamBtn');
+        const clearSelectionBtnEl = document.getElementById('clearSelectionBtn');
+        const teacherPopupNextBtnEl = document.getElementById('teacherPopupNextBtn');
+        const showPromptBtnEl = document.getElementById('showPromptBtn');
+        const spinBtnEl = document.getElementById('spinBtn');
+        const spinIconEl = document.getElementById('spinIcon');
+        const loadingIconEl = document.getElementById('loadingIcon');
+        const spinTextEl = document.getElementById('spinText');
+        const resultOverlayEl = document.getElementById('resultOverlay');
+        const resultModalEl = document.getElementById('resultModal');
+        const resultTitleEl = document.getElementById('resultTitle');
+        const resultQuestionEl = document.getElementById('resultQuestion');
+        const ackBtnEl = document.getElementById('ackBtn');
+        const replayBtnEl = document.getElementById('replayBtn');
+        const container = document.getElementById('canvas-container');
+
+        // Audio DOM Elements
+        const voiceSelectEl = document.getElementById('voiceSelect');
+        const toggleSoundBtnEl = document.getElementById('toggleSoundBtn');
+        const stopAudioBtnEl = document.getElementById('stopAudioBtn');
+        const soundToggleIconEl = document.getElementById('soundToggleIcon');
+        
+        // Audio State
+        let isAutoPlayOn = true;
+        let availableVoices = [];
+
+        // Roulette Spin Sound State
+        let audioCtx = null;
+        let lastSliceIndex = -1;
+        let lastTickTime = 0;
+
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioCtx;
+        }
+
+        function playTickSound(vol) {
+            try {
+                const now = performance.now();
+                // Throttle: minimum 30ms between ticks to prevent audio overload
+                if (now - lastTickTime < 30) return;
+                lastTickTime = now;
+
+                const ctx = getAudioContext();
+                if (ctx.state === 'suspended') ctx.resume();
+
+                const t = ctx.currentTime;
+
+                // Simple short click — minimal nodes
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(1600, t);
+
+                const clampedVol = Math.min(Math.max(vol, 0.02), 0.25);
+                gain.gain.setValueAtTime(clampedVol, t);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start(t);
+                osc.stop(t + 0.04);
+            } catch (e) {
+                // Silently ignore audio errors
+            }
+        }
+
+        // Modal Elements
+        const promptModalOverlay = document.getElementById('promptModalOverlay');
+        const promptModalBox = document.getElementById('promptModalBox');
+        const closePromptBtn = document.getElementById('closePromptBtn');
+        const copyPromptBtn = document.getElementById('copyPromptBtn');
+        const promptTextContent = document.getElementById('promptTextContent');
+
+        // Slot Machine Elements
+        const slotMachineOverlayEl = document.getElementById('slotMachineOverlay');
+        const slotStatusEl = document.getElementById('slotStatus');
+        const slotPoolInfoEl = document.getElementById('slotPoolInfo');
+        const slotReelCategoryEl = document.getElementById('slotReelCategory');
+        const slotReelSubtopicEl = document.getElementById('slotReelSubtopic');
+        const slotReelLayerEl = document.getElementById('slotReelLayer');
+        const slotLeverBtnEl = document.getElementById('slotLeverBtn');
+
+        // Three.js References
+        let scene, camera, renderer, wheelGroup, particleMesh, topMaterial, pointLight;
+        let buildPocketDividers;
+        let rouletteBall, ballAngle = 0, ballSpeed = 0;
+        let ballBouncePhase = 0, ballYvel = 0, ballY = 0.65;
+
+        // --- Audio Logic ---
+        function populateVoiceList() {
+            if (typeof speechSynthesis === 'undefined') return;
+
+            availableVoices = speechSynthesis.getVoices();
+            if (availableVoices.length === 0) return;
+
+            voiceSelectEl.innerHTML = '';
+            availableVoices.forEach((voice, i) => {
+                const option = document.createElement('option');
+                option.textContent = `${voice.name} (${voice.lang})`;
+                option.value = i;
+                
+                // Set default to standard English if possible
+                if (voice.name.includes('Google US English') || voice.name.includes('en-US') || voice.name.includes('en-GB') || voice.lang.startsWith('en')) {
+                    option.selected = true;
+                }
+                voiceSelectEl.appendChild(option);
+            });
+        }
+
+        if (typeof speechSynthesis !== 'undefined' && speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = populateVoiceList;
+        }
+
+        function speakText(text, forcePlay = false) {
+            if ((!isAutoPlayOn && !forcePlay) || typeof speechSynthesis === 'undefined') return;
+            speechSynthesis.cancel(); 
+            
+            if (text && text !== '') {
+                const utterThis = new SpeechSynthesisUtterance(text);
+                const selectedOption = voiceSelectEl.value;
+                if (selectedOption !== "" && availableVoices[selectedOption]) {
+                    utterThis.voice = availableVoices[selectedOption];
+                }
+                speechSynthesis.speak(utterThis);
+            }
+        }
+
+        function stopSpeaking() {
+            if (typeof speechSynthesis !== 'undefined') {
+                speechSynthesis.cancel();
+            }
+        }
+
+        toggleSoundBtnEl.addEventListener('click', () => {
+            isAutoPlayOn = !isAutoPlayOn;
+            if (isAutoPlayOn) {
+                soundToggleIconEl.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>`;
+                toggleSoundBtnEl.classList.replace('text-slate-500', 'text-slate-300');
+            } else {
+                soundToggleIconEl.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" clip-rule="evenodd"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>`;
+                toggleSoundBtnEl.classList.replace('text-slate-300', 'text-slate-500');
+                stopSpeaking();
+            }
+        });
+
+        stopAudioBtnEl.addEventListener('click', stopSpeaking);
+
+
+        // --- UI Updates ---
+        function setSpinningState(spinning) {
+            isSpinning = spinning;
+            fileUploadEl.disabled = spinning;
+            const isEmpty = questions.length === 0;
+            spinBtnEl.disabled = spinning || isEmpty;
+            
+            if (spinning || isEmpty) {
+                spinBtnEl.className = "px-12 py-5 rounded-full font-black text-xl flex items-center gap-3 transition-all duration-300 bg-slate-800 text-slate-500 cursor-not-allowed scale-95 border border-slate-700";
+                if (spinning) {
+                    spinIconEl.classList.add('hidden');
+                    loadingIconEl.classList.remove('hidden');
+                    spinTextEl.innerText = 'CALCULATING...';
+                } else {
+                    spinIconEl.classList.add('hidden');
+                    loadingIconEl.classList.add('hidden');
+                    spinTextEl.innerText = 'PICKER EMPTY';
+                }
+            } else {
+                spinBtnEl.className = "px-12 py-5 rounded-full font-black text-xl flex items-center gap-3 transition-all duration-300 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-[0_0_30px_rgba(6,182,212,0.5)] hover:shadow-[0_0_50px_rgba(6,182,212,0.8)] hover:-translate-y-1 active:scale-95";
+                spinIconEl.classList.remove('hidden');
+                loadingIconEl.classList.add('hidden');
+                spinTextEl.innerText = 'ENGAGE SPIN';
+            }
+        }
+
+        function showResult(item) {
+            selectedItem = item;
+            window.selectedItem = selectedItem;
+            window.questions = questions;
+            showingAnswer = false;
+            if (resultTitleEl) {
+                if (examSimulation && item.meta && item.meta.category) {
+                    resultTitleEl.innerText = `Q${examSimulation.index + 1}/${examSimulation.sequence.length} · ${item.meta.level || ''} · ${item.meta.category} · ${item.meta.subtopic} · ${item.meta.layer}`.replace(/^\s*·\s*/, '');
+                } else if (item.meta && item.meta.category) {
+                    resultTitleEl.innerText = `${item.meta.level || ''} · ${item.meta.category} · ${item.meta.subtopic} · ${item.meta.layer}`.replace(/^\s*·\s*/, '');
+                } else {
+                    resultTitleEl.innerText = "Subject Identified";
+                }
+            }
+            resultQuestionEl.innerText = item.question;
+            ackBtnEl.innerText = examSimulation
+                ? (examSimulation.index === examSimulation.sequence.length - 1 ? 'Finish simulation' : 'Next question')
+                : "Acknowledge";
+            
+            // Trigger animation
+            resultOverlayEl.classList.remove('opacity-0', 'pointer-events-none');
+            resultOverlayEl.classList.add('opacity-100', 'bg-black/40', 'backdrop-blur-sm');
+            
+            resultModalEl.classList.remove('scale-90', 'translate-y-10');
+            resultModalEl.classList.add('scale-100', 'translate-y-0');
+        }
+
+        function hideResult() {
+            selectedItem = null;
+            window.selectedItem = null;
+            window.questions = questions;
+            showingAnswer = false;
+            resultOverlayEl.classList.add('opacity-0', 'pointer-events-none');
+            resultOverlayEl.classList.remove('opacity-100', 'bg-black/40', 'backdrop-blur-sm');
+            
+            resultModalEl.classList.add('scale-90', 'translate-y-10');
+            resultModalEl.classList.remove('scale-100', 'translate-y-0');
+        }
+
+        function clearDeckSummary() {
+            deckSummaryStatsEl.innerHTML = '';
+            deckTreeEl.innerHTML = '';
+            deckSummaryEl.classList.add('hidden');
+            selectionPanelEl.classList.add('hidden');
+            selectionDeckInfoEl.textContent = '';
+            setSelectionMessage('');
+        }
+
+        function showError(msg) {
+            uploadErrorTextEl.innerText = msg;
+            uploadErrorEl.classList.remove('hidden');
+            uploadSuccessEl.classList.add('hidden');
+            loadedDeckData = null;
+            loadedDeckSummary = null;
+            clearDeckSummary();
+        }
+
+        function showSuccess(msg) {
+            uploadSuccessTextEl.innerText = msg;
+            uploadSuccessEl.classList.remove('hidden');
+            uploadErrorEl.classList.add('hidden');
+        }
+
+        function validateHierarchyDeck(data) {
+            if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Top level must be an object.');
+            if (data.deckFormat !== 'speaking_exam_topics_v1') throw new Error('deckFormat must be "speaking_exam_topics_v1".');
+            if (!data.level || typeof data.level !== 'object') throw new Error('Missing level object.');
+            if (typeof data.level.id !== 'string' || !data.level.id.trim()) throw new Error('Missing level.id.');
+            if (typeof data.level.label !== 'string' || !data.level.label.trim()) throw new Error('Missing level.label.');
+            if (!Array.isArray(data.level.categories) || data.level.categories.length === 0) throw new Error('level.categories must be a non-empty array.');
+
+            let categoryCount = 0;
+            let subtopicCount = 0;
+            let questionCount = 0;
+            let largestCategory = null;
+            let smallestCategory = null;
+            const layersFound = new Set();
+            const preview = [];
+            const flatQuestions = [];
+            const requiredLayers = ['warmUp', 'main', 'followUp', 'challenge'];
+
+            data.level.categories.forEach((category, categoryIndex) => {
+                if (!category || typeof category !== 'object') throw new Error(`Category ${categoryIndex + 1} must be an object.`);
+                if (typeof category.id !== 'string' || !category.id.trim()) throw new Error(`Category ${categoryIndex + 1} is missing id.`);
+                if (typeof category.title !== 'string' || !category.title.trim()) throw new Error(`Category ${categoryIndex + 1} is missing title.`);
+                if (!Array.isArray(category.subtopics) || category.subtopics.length === 0) throw new Error(`Category "${category.title}" has no subtopics.`);
+
+                categoryCount += 1;
+                subtopicCount += category.subtopics.length;
+                const subCount = category.subtopics.length;
+                if (!largestCategory || subCount > largestCategory.count) largestCategory = { title: category.title, count: subCount };
+                if (!smallestCategory || subCount < smallestCategory.count) smallestCategory = { title: category.title, count: subCount };
+
+                const previewEntry = {
+                    title: category.title,
+                    subtopics: category.subtopics.slice(0, 6).map(subtopic => subtopic.title || 'Untitled subtopic')
+                };
+                preview.push(previewEntry);
+
+                category.subtopics.forEach((subtopic, subtopicIndex) => {
+                    if (!subtopic || typeof subtopic !== 'object') throw new Error(`Subtopic ${subtopicIndex + 1} in "${category.title}" must be an object.`);
+                    if (typeof subtopic.id !== 'string' || !subtopic.id.trim()) throw new Error(`A subtopic in "${category.title}" is missing id.`);
+                    if (typeof subtopic.title !== 'string' || !subtopic.title.trim()) throw new Error(`Subtopic "${subtopic.id}" is missing title.`);
+                    if (typeof subtopic.sourceLabel !== 'string') throw new Error(`Subtopic "${subtopic.title}" is missing sourceLabel.`);
+                    if (!Array.isArray(subtopic.keywords)) throw new Error(`Subtopic "${subtopic.title}" must contain keywords array.`);
+                    if (!subtopic.questions || typeof subtopic.questions !== 'object' || Array.isArray(subtopic.questions)) throw new Error(`Subtopic "${subtopic.title}" is missing questions object.`);
+
+                    requiredLayers.forEach(layer => {
+                        if (!Array.isArray(subtopic.questions[layer])) throw new Error(`Subtopic "${subtopic.title}" is missing questions.${layer}.`);
+                        layersFound.add(layer);
+                        subtopic.questions[layer].forEach((questionText, questionIndex) => {
+                            if (typeof questionText !== 'string' || !questionText.trim()) {
+                                throw new Error(`Question ${questionIndex + 1} in "${subtopic.title}" / ${layer} must be a non-empty string.`);
+                            }
+                            questionCount += 1;
+                            flatQuestions.push({
+                                question: questionText.trim(),
+                                answer: '',
+                                meta: {
+                                    level: data.level.label,
+                                    levelId: data.level.id,
+                                    category: category.title,
+                                    categoryId: category.id,
+                                    subtopic: subtopic.title,
+                                    subtopicId: subtopic.id,
+                                    layer
+                                }
+                            });
+                        });
+                    });
+                });
+            });
+
+            return {
+                levelId: data.level.id,
+                levelLabel: data.level.label,
+                categoryCount,
+                subtopicCount,
+                questionCount,
+                largestCategory,
+                smallestCategory,
+                layersFound: Array.from(layersFound),
+                preview,
+                flatQuestions
+            };
+        }
+
+        function setSelectionMessage(msg, isError = false) {
+            selectionInfoEl.textContent = msg;
+            selectionInfoEl.className = isError
+                ? 'mt-4 text-sm text-rose-300'
+                : 'mt-4 text-sm text-fuchsia-200';
+        }
+
+        function getSelectionFilters() {
+            return {
+                categoryId: categorySelectEl.value || '',
+                subtopicId: subtopicSelectEl.value || '',
+                layer: layerSelectEl.value || ''
+            };
+        }
+
+        function updateSubtopicOptions() {
+            if (!loadedDeckData || !loadedDeckData.level || !Array.isArray(loadedDeckData.level.categories)) {
+                subtopicSelectEl.innerHTML = '<option value="">All subtopics</option>';
+                return;
+            }
+
+            const selectedCategoryId = categorySelectEl.value;
+            const options = ['<option value="">All subtopics</option>'];
+            const categories = loadedDeckData.level.categories;
+
+            if (selectedCategoryId) {
+                const category = categories.find(cat => cat.id === selectedCategoryId);
+                if (category) {
+                    category.subtopics.forEach(subtopic => {
+                        options.push(`<option value="${subtopic.id}">${subtopic.title}</option>`);
+                    });
+                }
+            } else {
+                categories.forEach(category => {
+                    category.subtopics.forEach(subtopic => {
+                        options.push(`<option value="${subtopic.id}">${category.title} → ${subtopic.title}</option>`);
+                    });
+                });
+            }
+
+            const currentValue = subtopicSelectEl.value;
+            subtopicSelectEl.innerHTML = options.join('');
+            if (currentValue && Array.from(subtopicSelectEl.options).some(opt => opt.value === currentValue)) {
+                subtopicSelectEl.value = currentValue;
+            }
+        }
+
+        function initializeSelectionConsole(data, summary) {
+            selectionPanelEl.classList.remove('hidden');
+            selectionDeckInfoEl.textContent = `Loaded level: ${summary.levelLabel} · ${summary.categoryCount} categories · ${summary.subtopicCount} subtopics`;
+            const options = ['<option value="">All categories</option>'];
+            data.level.categories.forEach(category => {
+                options.push(`<option value="${category.id}">${category.title}</option>`);
+            });
+            categorySelectEl.innerHTML = options.join('');
+            layerSelectEl.value = '';
+            updateSubtopicOptions();
+            setSelectionMessage('Selection ready. Load a category, subtopic or layer into the picker.');
+        }
+
+        function applySelection({ randomNow = false } = {}) {
+            if (examSimulation) stopExamSimulation(false);
+            if (!loadedDeckData || !loadedDeckSummary) {
+                setSelectionMessage('Upload a B2 or C1 master deck first.', true);
+                return;
+            }
+
+            const filters = getSelectionFilters();
+            const filtered = baseDeckQuestions.filter(item => {
+                const matchesCategory = !filters.categoryId || item.meta.categoryId === filters.categoryId;
+                const matchesSubtopic = !filters.subtopicId || item.meta.subtopicId === filters.subtopicId;
+                const matchesLayer = !filters.layer || item.meta.layer === filters.layer;
+                return matchesCategory && matchesSubtopic && matchesLayer;
+            });
+
+            if (filtered.length === 0) {
+                setSelectionMessage('No questions match the current selection.', true);
+                return;
+            }
+
+            fullDeck = [...filtered];
+            questions = [...filtered];
+            window.questions = questions;
+            rotation = 0;
+            velocity = 0;
+            hideResult();
+            stopSpeaking();
+            updateWheelTexture();
+            setSpinningState(false);
+            document.getElementById('questionCountInfo').textContent = `All ${fullDeck.length} questions from the current selection loaded.`;
+
+            const categoryLabel = categorySelectEl.options[categorySelectEl.selectedIndex]?.text || 'All categories';
+            const subtopicLabel = subtopicSelectEl.options[subtopicSelectEl.selectedIndex]?.text || 'All subtopics';
+            const layerLabel = filters.layer || 'all layers';
+            setSelectionMessage(`Current pool: ${filtered.length} questions · ${categoryLabel} · ${subtopicLabel} · ${layerLabel}`);
+            showSuccess(`Selection loaded: ${filtered.length} questions ready.`);
+            refreshSlotPoolInfo();
+
+            if (randomNow) {
+                const item = filtered[Math.floor(Math.random() * filtered.length)];
+                showResult(item);
+
+                // Speak from updated app state, just like Replay Audio.
+                setTimeout(() => {
+                    if (typeof replayBtnEl !== 'undefined' && replayBtnEl) {
+                        replayBtnEl.click();
+                    } else if (typeof speakText === 'function') {
+                        speakText(item.question);
+                    }
+                }, 80);
+            }
+        }
+
+        function resetSelectionConsole() {
+            if (!loadedDeckData || !loadedDeckSummary) return;
+            if (examSimulation) stopExamSimulation(false);
+            categorySelectEl.value = '';
+            updateSubtopicOptions();
+            subtopicSelectEl.value = '';
+            layerSelectEl.value = '';
+            fullDeck = [...baseDeckQuestions];
+            questions = [...baseDeckQuestions];
+            window.questions = questions;
+            rotation = 0;
+            velocity = 0;
+            hideResult();
+            stopSpeaking();
+            updateWheelTexture();
+            setSpinningState(false);
+            document.getElementById('questionCountInfo').textContent = `All ${fullDeck.length} questions loaded.`;
+            setSelectionMessage('Selection reset. The full deck is active again.');
+            showSuccess(`Full deck restored: ${fullDeck.length} questions ready.`);
+            refreshSlotPoolInfo();
+        }
+
+
+        function renderDeckSummary(summary) {
+            deckSummaryStatsEl.innerHTML = `
+                <div class="bg-white/5 rounded-lg p-3"><div class="text-slate-400">Level</div><div class="text-white font-semibold">${summary.levelLabel}</div></div>
+                <div class="bg-white/5 rounded-lg p-3"><div class="text-slate-400">Categories</div><div class="text-white font-semibold">${summary.categoryCount}</div></div>
+                <div class="bg-white/5 rounded-lg p-3"><div class="text-slate-400">Subtopics</div><div class="text-white font-semibold">${summary.subtopicCount}</div></div>
+                <div class="bg-white/5 rounded-lg p-3"><div class="text-slate-400">Questions total</div><div class="text-white font-semibold">${summary.questionCount}</div></div>
+                <div class="bg-white/5 rounded-lg p-3 col-span-2"><div class="text-slate-400">Largest category</div><div class="text-white font-semibold">${summary.largestCategory.title} (${summary.largestCategory.count})</div></div>
+                <div class="bg-white/5 rounded-lg p-3 col-span-2"><div class="text-slate-400">Smallest category</div><div class="text-white font-semibold">${summary.smallestCategory.title} (${summary.smallestCategory.count})</div></div>
+                <div class="bg-white/5 rounded-lg p-3 col-span-2"><div class="text-slate-400">Question layers found</div><div class="text-white font-semibold">${summary.layersFound.join(', ')}</div></div>
+            `;
+            deckTreeEl.innerHTML = summary.preview.map(category => `
+                <div class="mb-3 border-l border-cyan-500/30 pl-3">
+                    <div class="text-white font-semibold">${category.title}</div>
+                    <ul class="mt-1 space-y-1 text-slate-400 list-disc list-inside">
+                        ${category.subtopics.map(sub => `<li>${sub}</li>`).join('')}
+                    </ul>
+                </div>
+            `).join('');
+            deckSummaryEl.classList.remove('hidden');
+        }
+
+        function updateSlotMachineDisplay(item = null, status = '', poolText = '') {
+            if (item && item.meta) {
+                slotReelCategoryEl.textContent = item.meta.category || '—';
+                slotReelSubtopicEl.textContent = item.meta.subtopic || '—';
+                slotReelLayerEl.textContent = item.meta.layer || '—';
+            } else {
+                slotReelCategoryEl.textContent = '—';
+                slotReelSubtopicEl.textContent = '—';
+                slotReelLayerEl.textContent = '—';
+            }
+            if (status) slotStatusEl.textContent = status;
+            if (poolText) slotPoolInfoEl.textContent = poolText;
+        }
+
+        function refreshSlotPoolInfo() {
+            const count = questions.length || 0;
+            if (!loadedDeckSummary) {
+                updateSlotMachineDisplay(null, 'Load a deck and pull the lever.', 'No deck loaded.');
+                return;
+            }
+            const level = loadedDeckSummary.levelLabel || '';
+            const categoryLabel = categorySelectEl?.selectedOptions?.[0]?.text || 'All categories';
+            const subtopicLabel = subtopicSelectEl?.selectedOptions?.[0]?.text || 'All subtopics';
+            const layerLabel = layerSelectEl?.value || 'all layers';
+            slotPoolInfoEl.textContent = `${count} question${count === 1 ? '' : 's'} ready · ${level} · ${categoryLabel} · ${subtopicLabel} · ${layerLabel}`;
+            if (!selectedItem) {
+                slotStatusEl.textContent = count > 0 ? 'Pull the lever for a random speaking prompt.' : 'No questions available in the current selection.';
+            }
+        }
+
+        function initializeSlotMachine() {
+            if (container) container.classList.add('hidden');
+            updateSlotMachineDisplay(null, 'Load a deck and pull the lever.', 'No deck loaded.');
+        }
+
+        function runSlotMachineSpin(finalItem, onDone) {
+            if (!finalItem) return;
+            const source = questions.length ? questions : baseDeckQuestions;
+            const pool = source.length ? source : [finalItem];
+            let ticks = 0;
+            const totalTicks = 14;
+            const interval = setInterval(() => {
+                const sample = pool[Math.floor(Math.random() * pool.length)] || finalItem;
+                updateSlotMachineDisplay(sample, 'Spinning the reels…');
+                ticks += 1;
+                if (ticks >= totalTicks) {
+                    clearInterval(interval);
+                    updateSlotMachineDisplay(finalItem, 'Prompt locked in.');
+                    if (typeof onDone === 'function') onDone();
+                }
+            }, 85);
+        }
+
+        function buildExamSequence(pool) {
+            const layers = ['warmUp', 'main', 'main', 'followUp', 'followUp', 'challenge'];
+            const byLayer = { warmUp: [], main: [], followUp: [], challenge: [] };
+            pool.forEach(item => { if (byLayer[item.meta.layer]) byLayer[item.meta.layer].push(item); });
+            const sequence = [];
+            const used = new Set();
+            for (const layer of layers) {
+                const options = (byLayer[layer] || []).filter(item => !used.has(item));
+                const fallback = (byLayer[layer] || []);
+                const source = options.length ? options : fallback;
+                if (!source.length) continue;
+                const picked = source[Math.floor(Math.random() * source.length)];
+                sequence.push(picked);
+                used.add(picked);
+            }
+            return sequence;
+        }
+
+        function showNextExamQuestion() {
+            if (!examSimulation) return;
+            examSimulation.index += 1;
+            if (examSimulation.index >= examSimulation.sequence.length) {
+                stopExamSimulation(false);
+                showSuccess('Exam simulation finished.');
+                return;
+            }
+            const item = examSimulation.sequence[examSimulation.index];
+            updateSlotMachineDisplay(item, `Exam simulation · question ${examSimulation.index + 1} of ${examSimulation.sequence.length}`);
+            showResult(item);
+
+                // Speak from updated app state, just like Replay Audio.
+                setTimeout(() => {
+                    if (typeof replayBtnEl !== 'undefined' && replayBtnEl) {
+                        replayBtnEl.click();
+                    } else if (typeof speakText === 'function') {
+                        speakText(item.question);
+                    }
+                }, 80);
+        }
+
+        function stopExamSimulation(showMessage = true) {
+            examSimulation = null;
+            refreshSlotPoolInfo();
+            if (showMessage) showSuccess('Exam simulation stopped.');
+        }
+
+        function startExamSimulation() {
+            if (!loadedDeckData || !loadedDeckSummary) {
+                setSelectionMessage('Upload a B2 or C1 master deck first.', true);
+                return;
+            }
+            const filters = getSelectionFilters();
+            let pool = baseDeckQuestions.filter(item => {
+                const matchesCategory = !filters.categoryId || item.meta.categoryId === filters.categoryId;
+                const matchesSubtopic = !filters.subtopicId || item.meta.subtopicId === filters.subtopicId;
+                return matchesCategory && matchesSubtopic;
+            });
+            if (!pool.length) pool = [...baseDeckQuestions];
+            const sequence = buildExamSequence(pool);
+            if (!sequence.length) {
+                setSelectionMessage('This selection does not contain enough layered questions for an exam simulation.', true);
+                return;
+            }
+            examSimulation = { sequence, index: -1 };
+            showNextExamQuestion();
+        }
+
+        // --- Three.js & Canvas Logic ---
+        function generateWheelTexture(currentQuestions) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 1024;
+            const ctx = canvas.getContext('2d');
+            const centerX = 512;
+            const centerY = 512;
+            const radius = 500;
+            const numSlices = currentQuestions.length;
+            
+            if (numSlices === 0) {
+                // Empty state texture
+                ctx.fillStyle = '#111';
+                ctx.fillRect(0, 0, 1024, 1024);
+                return new THREE.CanvasTexture(canvas);
+            }
+
+            const sliceAngle = (2 * Math.PI) / numSlices;
+
+            // Background
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, 1024, 1024);
+
+            for (let i = 0; i < numSlices; i++) {
+                const startAngle = i * sliceAngle;
+                const endAngle = startAngle + sliceAngle;
+
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+
+                ctx.fillStyle = COLORS[i % COLORS.length];
+                ctx.fill();
+                
+                // Classic gold border lines between slices
+                ctx.lineWidth = 6;
+                ctx.strokeStyle = '#d4af37';
+                ctx.stroke();
+
+                // Text
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(startAngle + sliceAngle / 2);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 48px sans-serif';
+                ctx.shadowColor = 'rgba(0,0,0,0.8)';
+                ctx.shadowBlur = 10;
+                // Position text near the outer edge of the visible track
+                ctx.fillText(i + 1, radius - 30, 0); 
+                ctx.restore();
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.anisotropy = 16;
+            return texture;
+        }
+
+        function updateWheelTexture() {
+            if (topMaterial) {
+                const oldMap = topMaterial.map;
+                topMaterial.map = generateWheelTexture(questions);
+                topMaterial.needsUpdate = true;
+                if (oldMap) oldMap.dispose();
+            }
+            if (typeof buildPocketDividers === 'function') buildPocketDividers();
+        }
+
+        function initThreeJS() {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x0a0a1a, 0.02);
+
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+            // Elevate camera slightly to see the intricate center turret better
+            camera.position.set(0, 8, 11.7);
+            camera.lookAt(0, 0, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+            scene.add(ambientLight);
+
+            // Warm point light to highlight the wood and gold speculars
+            pointLight = new THREE.PointLight(0xffeedd, 2.5, 50);
+            pointLight.position.set(0, 6, 4);
+            scene.add(pointLight);
+
+            const pointerLight = new THREE.PointLight(0xffffff, 1.5, 20);
+            pointerLight.position.set(0, 3, -6);
+            scene.add(pointerLight);
+
+            // Materials
+            const polishedWoodMat = new THREE.MeshPhysicalMaterial({
+                color: 0x4a1c00, // Rich dark mahogany
+                metalness: 0.1,
+                roughness: 0.2,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.1
+            });
+
+            const goldMat = new THREE.MeshStandardMaterial({
+                color: 0xd4af37, // Brass/Gold
+                metalness: 0.9,
+                roughness: 0.2
+            });
+
+            // Wheel Group
+            wheelGroup = new THREE.Group();
+            scene.add(wheelGroup);
+
+            // 1. Base Wooden Bowl
+            const baseGeo = new THREE.CylinderGeometry(5.2, 5.0, 0.8, 64);
+            const baseMesh = new THREE.Mesh(baseGeo, polishedWoodMat);
+            wheelGroup.add(baseMesh);
+
+            // 2. Outer Rounded Rim (Wood)
+            const rimGeo = new THREE.TorusGeometry(5.0, 0.4, 32, 64);
+            const rimMesh = new THREE.Mesh(rimGeo, polishedWoodMat);
+            rimMesh.position.y = 0.4;
+            rimMesh.rotation.x = Math.PI / 2;
+            wheelGroup.add(rimMesh);
+
+            // 3. Dynamic Number Track (Recessed)
+            const trackGeo = new THREE.CylinderGeometry(4.7, 4.7, 0.82, 64);
+            topMaterial = new THREE.MeshStandardMaterial({ 
+                map: generateWheelTexture(questions),
+                metalness: 0.1,
+                roughness: 0.4
+            });
+            const trackSideMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
+            const trackMesh = new THREE.Mesh(trackGeo, [trackSideMat, topMaterial, trackSideMat]);
+            wheelGroup.add(trackMesh);
+
+            // Pocket dividers between number slots
+            buildPocketDividers = function() {
+                // Remove old dividers
+                wheelGroup.children
+                    .filter(c => c.userData.isDivider)
+                    .forEach(c => { wheelGroup.remove(c); c.geometry.dispose(); });
+                
+                const numSlots = questions.length;
+                if (numSlots < 2) return;
+                const dividerGeo = new THREE.BoxGeometry(0.06, 0.35, 1.2);
+                const dividerMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.8, roughness: 0.3 });
+                for (let i = 0; i < numSlots; i++) {
+                    const angle = (i / numSlots) * Math.PI * 2;
+                    const divider = new THREE.Mesh(dividerGeo, dividerMat);
+                    divider.position.x = Math.cos(angle) * 4.1;
+                    divider.position.z = Math.sin(angle) * 4.1;
+                    divider.position.y = 0.55;
+                    divider.rotation.y = -angle + Math.PI / 2;
+                    divider.userData.isDivider = true;
+                    wheelGroup.add(divider);
+                }
+            }
+            buildPocketDividers();
+
+            // 4. Inner Wood Cone (Sloped towards center)
+            const coneGeo = new THREE.CylinderGeometry(1.0, 3.2, 0.5, 64);
+            const coneMesh = new THREE.Mesh(coneGeo, polishedWoodMat);
+            coneMesh.position.y = 0.65;
+            wheelGroup.add(coneMesh);
+
+            // Add Gold Deflector Diamonds on the Cone
+            const deflectorGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.3, 4);
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const deflector = new THREE.Mesh(deflectorGeo, goldMat);
+                // Position along the slope
+                const radius = 2.0; 
+                deflector.position.x = Math.cos(angle) * radius;
+                deflector.position.z = Math.sin(angle) * radius;
+                deflector.position.y = 0.75; 
+                
+                // Tilt to lay flat against the wood
+                deflector.rotation.y = -angle;
+                deflector.rotation.x = Math.PI / 2 - 0.25; 
+                wheelGroup.add(deflector);
+            }
+
+            // 5. Center Gold Turret / Spindle
+            const turretGroup = new THREE.Group();
+
+            const tBase = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.1, 32), goldMat);
+            tBase.position.y = 0.95;
+            turretGroup.add(tBase);
+
+            const tRing = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.1, 16, 32), goldMat);
+            tRing.position.y = 1.05;
+            tRing.rotation.x = Math.PI / 2;
+            turretGroup.add(tRing);
+
+            const tStem = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.0, 0.6, 32), goldMat);
+            tStem.position.y = 1.3;
+            turretGroup.add(tStem);
+
+            const tBulb = new THREE.Mesh(new THREE.SphereGeometry(0.65, 32, 32), goldMat);
+            tBulb.position.y = 1.9;
+            turretGroup.add(tBulb);
+
+            const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 32), goldMat);
+            tTop.position.y = 2.4;
+            turretGroup.add(tTop);
+
+            const tCrown = new THREE.Mesh(new THREE.SphereGeometry(0.3, 32, 32), goldMat);
+            tCrown.position.y = 2.65;
+            turretGroup.add(tCrown);
+
+            wheelGroup.add(turretGroup);
+
+            // Pointer (Fixed Gold Diamond Arrow)
+            const pointerGeo = new THREE.ConeGeometry(0.25, 0.8, 4);
+            const pointer = new THREE.Mesh(pointerGeo, goldMat);
+            pointer.rotation.x = Math.PI / 2;
+            pointer.position.set(0, 0.9, -4.8);
+            scene.add(pointer);
+
+            // Roulette Ball (metallic chrome) — independent of wheel rotation
+            const ballGeo = new THREE.SphereGeometry(0.22, 32, 32);
+            const ballMat = new THREE.MeshPhysicalMaterial({
+                color: 0xe8e8e8,
+                metalness: 1.0,
+                roughness: 0.05,
+                clearcoat: 1.0,
+                clearcoatRoughness: 0.02,
+                reflectivity: 1.0,
+                emissive: 0x444444
+            });
+            rouletteBall = new THREE.Mesh(ballGeo, ballMat);
+            rouletteBall.position.set(4.0, 0.65, 0);
+            scene.add(rouletteBall);
+
+            // Particles/Stars (Keep for ambiance)
+            const particlesGeo = new THREE.BufferGeometry();
+            const particleCount = 1000;
+            const posArray = new Float32Array(particleCount * 3);
+            for(let i = 0; i < particleCount * 3; i++) {
+                posArray[i] = (Math.random() - 0.5) * 40;
+            }
+            particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            const particlesMat = new THREE.PointsMaterial({
+                size: 0.05,
+                color: 0x05D9E8,
+                transparent: true,
+                opacity: 0.5,
+                blending: THREE.AdditiveBlending
+            });
+            particleMesh = new THREE.Points(particlesGeo, particlesMat);
+            scene.add(particleMesh);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Physics and Rotation
+            if (velocity > 0.001) {
+                rotation += velocity;
+                velocity *= 0.985; // Friction
+                
+                // Ball: orbits on fixed track radius in opposite direction
+                ballSpeed *= 0.993;
+                ballAngle += ballSpeed;
+                ballBouncePhase += 0.2;
+                
+                // Gravity-based bouncing, clamped to track surface
+                ballYvel -= 0.003; // gravity
+                ballY += ballYvel;
+                if (ballY <= 0.65) {
+                    ballY = 0.65;
+                    ballYvel = Math.abs(ballYvel) * 0.6; // bounce with energy loss
+                    if (ballYvel < 0.003) ballYvel = 0;
+                }
+                // Hard clamp so ball never flies away
+                if (ballY > 1.5) { ballY = 1.5; ballYvel = 0; }
+                
+                // Roulette tick sound on slice boundary crossing
+                const qLen = questions.length;
+                if (qLen > 0) {
+                    const sliceAngle = (2 * Math.PI) / qLen;
+                    const currentSlice = Math.floor(((rotation % (2 * Math.PI)) + 2 * Math.PI) / sliceAngle) % qLen;
+                    if (currentSlice !== lastSliceIndex) {
+                        lastSliceIndex = currentSlice;
+                        playTickSound(Math.min(velocity * 0.7, 0.35));
+                    }
+                }
+                
+                // Speed up particles
+                particleMesh.rotation.y += velocity * 0.2;
+                pointLight.intensity = 2.5 + Math.random() * 2; // Flicker light
+            } else if (isSpinning) {
+                // Just stopped
+                velocity = 0;
+                ballSpeed = 0;
+                ballY = 0.65;
+                ballYvel = 0;
+                pointLight.intensity = 2.5;
+                
+                // Calculate Winner
+                const qLen = questions.length;
+                if (qLen > 0) {
+                    const sliceAngle = (2 * Math.PI) / qLen;
+                    
+                    // Pointer is at -Z. When rotation is 0, -Z corresponds to angle -PI/2 on the canvas
+                    let targetAngle = -Math.PI / 2 - rotation;
+                    // Normalize angle to 0..2PI
+                    targetAngle = ((targetAngle % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+                    
+                    const winningIndex = Math.floor(targetAngle / sliceAngle);
+                    
+                    setSpinningState(false);
+                    showResult(questions[winningIndex]);
+                    speakText(questions[winningIndex].question);
+                } else {
+                    setSpinningState(false);
+                }
+            } else {
+                // Idle animation
+                particleMesh.rotation.y += 0.001;
+            }
+
+            if (wheelGroup) {
+                wheelGroup.rotation.y = rotation;
+            }
+
+            if (rouletteBall) {
+                const trackR = 4.0;
+                rouletteBall.position.x = Math.cos(ballAngle) * trackR;
+                rouletteBall.position.z = Math.sin(ballAngle) * trackR;
+                rouletteBall.position.y = ballY;
+            }
+            
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        // --- Event Listeners ---
+        window.addEventListener('resize', () => {
+            if (!container || !camera || !renderer) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        // Remote control / keyboard support
+        window.addEventListener('keydown', (e) => {
+            const forwardKeys = ['PageDown', 'ArrowRight', 'ArrowDown'];
+            const backKeys = ['PageUp', 'ArrowLeft', 'ArrowUp'];
+
+            if (forwardKeys.includes(e.key)) {
+                e.preventDefault();
+                if (selectedItem) {
+                    // Result is showing → dismiss
+                    hideResult();
+                    stopSpeaking();
+                } else if (!isSpinning && questions.length > 0) {
+                    // No result showing → spin
+                    spinBtnEl.click();
+                }
+            } else if (backKeys.includes(e.key)) {
+                e.preventDefault();
+                if (selectedItem) {
+                    // Result is showing → acknowledge
+                    ackBtnEl.click();
+                }
+            }
+        });
+
+        spinBtnEl.addEventListener('click', () => {
+            if (isSpinning || questions.length === 0) return;
+
+            hideResult();
+            stopSpeaking();
+            setSpinningState(true);
+            uploadSuccessEl.classList.add('hidden');
+            uploadErrorEl.classList.add('hidden');
+
+            const item = questions[Math.floor(Math.random() * questions.length)];
+            runSlotMachineSpin(item, () => {
+                setSpinningState(false);
+                showResult(item);
+                speakText(item.question);
+            });
+        });
+
+        replayBtnEl.addEventListener('click', () => {
+            if (selectedItem) {
+                const textToSpeak = (showingAnswer && selectedItem.answer) ? selectedItem.answer : selectedItem.question;
+                speakText(textToSpeak, true); // Force play even if auto-play is muted
+            }
+        });
+
+
+        if (teacherPopupNextBtnEl) {
+            teacherPopupNextBtnEl.addEventListener('click', () => {
+                if (examSimulation) {
+                    showNextExamQuestion();
+                    return;
+                }
+
+                if (!questions || questions.length === 0) return;
+
+                let nextIndex = 0;
+
+                if (selectedItem) {
+                    const currentIndex = questions.indexOf(selectedItem);
+                    if (currentIndex > -1) {
+                        nextIndex = currentIndex + 1;
+                    } else {
+                        const currentQuestionText = (selectedItem.question || '').trim();
+                        const meta = selectedItem.meta || {};
+                        const matchedIndex = questions.findIndex(item => {
+                            const itemMeta = item.meta || {};
+                            const sameQuestion = (item.question || '').trim() === currentQuestionText;
+                            const sameCategory =
+                                (itemMeta.categoryId || itemMeta.category || '') ===
+                                (meta.categoryId || meta.category || '');
+                            const sameSubtopic =
+                                (itemMeta.subtopicId || itemMeta.subtopic || '') ===
+                                (meta.subtopicId || meta.subtopic || '');
+                            const sameLayer = (itemMeta.layer || '') === (meta.layer || '');
+                            return sameQuestion && sameCategory && sameSubtopic && sameLayer;
+                        });
+                        if (matchedIndex > -1) nextIndex = matchedIndex + 1;
+                    }
+                }
+
+                if (nextIndex >= questions.length) return;
+
+                const nextItem = questions[nextIndex];
+                showResult(nextItem);
+
+                // Speak from the app's updated current state, just like Replay Audio does.
+                setTimeout(() => {
+                    if (typeof replayBtnEl !== 'undefined' && replayBtnEl) {
+                        replayBtnEl.click();
+                    } else if (typeof speakText === 'function') {
+                        speakText(nextItem.question);
+                    }
+                }, 80);
+            });
+        }
+
+        ackBtnEl.addEventListener('click', () => {
+            if (examSimulation) {
+                showNextExamQuestion();
+                return;
+            }
+            if (answersEnabled && !showingAnswer && selectedItem && selectedItem.answer && selectedItem.answer.trim() !== "") {
+                // Fade out question and show Answer
+                showingAnswer = true;
+                if (resultTitleEl) resultTitleEl.innerText = "Suggested Answer";
+                
+                resultQuestionEl.style.opacity = 0;
+                setTimeout(() => {
+                    resultQuestionEl.innerText = selectedItem.answer;
+                    resultQuestionEl.style.opacity = 1;
+                    ackBtnEl.innerText = "Close";
+                    speakText(selectedItem.answer, true); // Auto-read answer
+                }, 300);
+            } else {
+                // Close modal and remove question from deck
+                const itemToRemove = selectedItem;
+                hideResult();
+                stopSpeaking();
+                
+                if (itemToRemove) {
+                    const index = questions.indexOf(itemToRemove);
+                    if (index > -1) {
+                        questions.splice(index, 1);
+                        window.questions = questions;
+                        updateWheelTexture();
+                        setSpinningState(false); // This updates button to 'PICKER EMPTY' if 0 questions remain
+                    }
+                }
+            }
+        });
+
+        fileUploadEl.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            uploadErrorEl.classList.add('hidden');
+            uploadSuccessEl.classList.add('hidden');
+            clearDeckSummary();
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    let jsonString = e.target.result.trim();
+                    jsonString = jsonString.replace(/^```json\s*/, '').replace(/```\s*$/, '').trim();
+
+                    const data = JSON.parse(jsonString);
+                    const summary = validateHierarchyDeck(data);
+
+                    loadedDeckData = data;
+                    loadedDeckSummary = summary;
+                    baseDeckQuestions = summary.flatQuestions;
+                    questions = [...baseDeckQuestions];
+                    window.questions = questions;
+            window.questions = questions;
+                    fullDeck = [...baseDeckQuestions];
+
+                    rotation = 0;
+                    velocity = 0;
+                    updateWheelTexture();
+                    setSpinningState(false);
+                    hideResult();
+                    stopSpeaking();
+
+                    renderDeckSummary(summary);
+                    initializeSelectionConsole(data, summary);
+                    document.getElementById('questionCountInfo').textContent = `All ${fullDeck.length} questions loaded.`;
+                    showSuccess(`Deck loaded: ${summary.levelLabel} · ${summary.questionCount} questions ready.`);
+                    refreshSlotPoolInfo();
+                } catch (err) {
+                    showError(`Invalid JSON: ${err.message}`);
+                }
+            };
+            reader.onerror = () => showError('Failed to read the file.');
+            reader.readAsText(file);
+            event.target.value = '';
+        });
+
+
+        categorySelectEl.addEventListener('change', () => {
+            updateSubtopicOptions();
+            setSelectionMessage('Selection changed. Load it into the picker when you are ready.');
+        });
+        subtopicSelectEl.addEventListener('change', () => {
+            setSelectionMessage('Selection changed. Load it into the picker when you are ready.');
+        });
+        layerSelectEl.addEventListener('change', () => {
+            setSelectionMessage('Selection changed. Load it into the picker when you are ready.');
+        });
+        applySelectionBtnEl.addEventListener('click', () => applySelection({ randomNow: false }));
+        randomSelectionBtnEl.addEventListener('click', () => applySelection({ randomNow: true }));
+        clearSelectionBtnEl.addEventListener('click', resetSelectionConsole);
+        startExamBtnEl.addEventListener('click', startExamSimulation);
+
+        // --- Prompt Modal Logic ---
+        showPromptBtnEl.addEventListener('click', () => {
+            promptModalOverlay.classList.remove('opacity-0', 'pointer-events-none');
+            promptModalOverlay.classList.add('opacity-100', 'pointer-events-auto');
+            promptModalBox.classList.remove('scale-95');
+            promptModalBox.classList.add('scale-100');
+        });
+
+        function closePromptModal() {
+            promptModalOverlay.classList.add('opacity-0', 'pointer-events-none');
+            promptModalOverlay.classList.remove('opacity-100', 'pointer-events-auto');
+            promptModalBox.classList.add('scale-95');
+            promptModalBox.classList.remove('scale-100');
+        }
+
+        closePromptBtn.addEventListener('click', closePromptModal);
+        promptModalOverlay.addEventListener('click', (e) => {
+            if (e.target === promptModalOverlay) closePromptModal();
+        });
+
+        copyPromptBtn.addEventListener('click', () => {
+            const text = promptTextContent.innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = copyPromptBtn.querySelector('span').innerText;
+                copyPromptBtn.querySelector('span').innerText = 'Copied!';
+                setTimeout(() => {
+                    copyPromptBtn.querySelector('span').innerText = originalText;
+                }, 2000);
+            }).catch(() => {
+                showError('Failed to copy to clipboard.');
+            });
+        });
+
+        // --- Dismiss Button ---
+        document.getElementById('dismissBtn').addEventListener('click', () => {
+            if (examSimulation) {
+                stopExamSimulation();
+                return;
+            }
+            hideResult();
+            stopSpeaking();
+        });
+
+        // --- Answers Toggle ---
+        document.getElementById('toggleAnswersBtn').addEventListener('click', () => {
+            answersEnabled = !answersEnabled;
+            const btn = document.getElementById('toggleAnswersBtn');
+            if (answersEnabled) {
+                btn.textContent = 'Answers: ON';
+                btn.classList.replace('bg-slate-600', 'bg-emerald-600');
+                btn.classList.replace('hover:bg-slate-500', 'hover:bg-emerald-500');
+            } else {
+                btn.textContent = 'Answers: OFF';
+                btn.classList.replace('bg-emerald-600', 'bg-slate-600');
+                btn.classList.replace('hover:bg-emerald-500', 'hover:bg-slate-500');
+            }
+        });
+
+        // --- Question Count Setter ---
+        document.getElementById('setQuestionCountBtn').addEventListener('click', () => {
+            if (isSpinning) return;
+            const input = document.getElementById('questionCountInput');
+            const info = document.getElementById('questionCountInfo');
+            const count = parseInt(input.value);
+
+            if (!count || count < 1) {
+                questions = [...fullDeck];
+            window.questions = questions;
+                window.questions = questions;
+                info.textContent = `All ${fullDeck.length} questions loaded.`;
+            } else if (count > fullDeck.length) {
+                info.textContent = `Only ${fullDeck.length} available.`;
+                return;
+            } else {
+                // Shuffle and pick
+                const shuffled = [...fullDeck].sort(() => Math.random() - 0.5);
+                questions = shuffled.slice(0, count);
+                window.questions = questions;
+                info.textContent = `${count} of ${fullDeck.length} selected.`;
+            }
+
+            rotation = 0;
+            velocity = 0;
+            hideResult();
+            stopSpeaking();
+            updateWheelTexture();
+            setSpinningState(false);
+            refreshSlotPoolInfo();
+        });
+
+        // --- Restart Button ---
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            if (isSpinning) return;
+            if (examSimulation) stopExamSimulation(false);
+            questions = [...fullDeck];
+            window.questions = questions;
+            rotation = 0;
+            velocity = 0;
+            hideResult();
+            stopSpeaking();
+            updateWheelTexture();
+            setSpinningState(false);
+            showSuccess(`Deck restarted: ${questions.length} questions restored.`);
+            refreshSlotPoolInfo();
+        });
+
+        slotLeverBtnEl.addEventListener('click', () => spinBtnEl.click());
+
+        // --- Initialize ---
+        populateVoiceList();
+        initializeSlotMachine();
+    </script>
+
+<script id="ui-surgical-trim-v2-js">
+document.addEventListener('DOMContentLoaded', () => {
+  const header = document.querySelector('header.text-center.mb-1.shrink-0');
+  if (header) header.style.display = 'none';
+
+  const spinBtn = document.getElementById('spinBtn');
+  if (spinBtn && spinBtn.parentElement) spinBtn.parentElement.style.display = 'none';
+
+  const promptBtn = document.getElementById('showPromptBtn');
+  if (promptBtn) {
+    const card = promptBtn.closest('div.bg-white\/5');
+    if (card) card.style.display = 'none';
+  }
+
+  const mainWrap = document.querySelector('.max-w-full.mx-auto.relative.z-10.flex.flex-col.h-screen.p-2');
+  if (mainWrap) {
+    mainWrap.classList.remove('p-2');
+    mainWrap.classList.add('p-1');
+  }
+});
+</script>
+
+<script id="surgical-hide-ai-only-js">
+document.addEventListener('DOMContentLoaded', function () {
+  try {
+    var btn = document.getElementById('showPromptBtn');
+    if (btn) {
+      var card = btn.closest('.bg-white\/5.backdrop-blur-xl.border.border-white\/10.p-7.rounded-2xl') || btn.parentElement;
+      if (card) card.style.display = 'none';
+    }
+    var modal = document.getElementById('promptModalOverlay');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    }
+  } catch (e) {
+    console.warn('Hide AI-only tweak failed:', e);
+  }
+});
+</script>
+
+
+<script id="surgical-hide-summary-rows-js">
+document.addEventListener('DOMContentLoaded', function () {
+  const labels = ['Largest category', 'Smallest category', 'Question layers found'];
+  const blocks = Array.from(document.querySelectorAll('div, section'));
+  for (const block of blocks) {
+    const txt = (block.textContent || '').trim();
+    if (!txt) continue;
+    if (labels.some(label => txt.startsWith(label))) {
+      // Hide only the immediate summary card-like block
+      if ((block.children || []).length <= 4) {
+        block.classList.add('surgical-hide-row');
+      }
+    }
+  }
+});
+</script>
+
+
+<script id="hide-question-count-row-only">
+document.addEventListener('DOMContentLoaded', function () {
+  try {
+    var input = document.getElementById('questionCountInput');
+    var btn = document.getElementById('setQuestionCountBtn');
+    if (input) {
+      var row = input.closest('div');
+      if (row) row.style.display = 'none';
+    }
+    // optional: hide the tiny helper line directly under the removed row
+    var info = document.getElementById('questionCountInfo');
+    if (info) info.style.display = 'none';
+  } catch (e) {
+    console.warn('Could not hide question-count row:', e);
+  }
+});
+</script>
+
+
+<script id="surgical-hide-game-settings-heading-js">
+document.addEventListener('DOMContentLoaded', function () {
+  const nodes = Array.from(document.querySelectorAll('h1,h2,h3,h4,div,span'));
+  for (const el of nodes) {
+    const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (txt === 'Game Settings') {
+      el.classList.add('surgical-hide-game-settings-heading');
+      break;
+    }
+  }
+});
+</script>
+
+
+<script id="surgical-hide-answers-data-caption-js">
+document.addEventListener('DOMContentLoaded', function () {
+  try {
+    const nodes = Array.from(document.querySelectorAll('div, section, h1, h2, h3, span, p'));
+    for (const el of nodes) {
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt === 'Answers: ON') {
+        const card = el.closest('div');
+        if (card) card.classList.add('surgical-hide-answers-data-caption');
+        break;
+      }
+    }
+    for (const el of nodes) {
+      const txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt === 'Data Interface') {
+        el.classList.add('surgical-hide-answers-data-caption');
+        break;
+      }
+    }
+  } catch (e) {
+    console.warn('Surgical hide failed:', e);
+  }
+});
+</script>
+
+
+<script id="surgical-hide-answers-card-only-js">
+document.addEventListener('DOMContentLoaded', function () {
+  try {
+    const btn = document.getElementById('toggleAnswersBtn');
+    if (btn) {
+      const card = btn.closest('div');
+      if (card) card.classList.add('surgical-hide-answers-card-only');
+    }
+  } catch (e) {
+    console.warn('Answers card hide failed:', e);
+  }
+});
+</script>
+
+
+<style id="surg-hide-deck-summary-only">
+  .surg-hide-deck-summary-only { display:none !important; }
+</style>
+<script id="surg-hide-deck-summary-only-js">
+document.addEventListener('DOMContentLoaded', function () {
+  const els = Array.from(document.querySelectorAll('div'));
+  for (const el of els) {
+    const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (t.startsWith('Deck Summary')) {
+      el.classList.add('surg-hide-deck-summary-only');
+      break;
+    }
+  }
+});
+</script>
+
+
+
+
+
+<style id="teacher-pick-surgical-css">
+  .teacher-pick-item {
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.03);
+    border-radius: 14px;
+    padding: 14px;
+    transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
+  }
+  .teacher-pick-item:hover {
+    background: rgba(34,211,238,0.08);
+    border-color: rgba(34,211,238,0.35);
+    transform: translateY(-1px);
+  }
+  .teacher-pick-meta {
+    font-size: 12px;
+    color: rgb(125 211 252);
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .teacher-pick-text {
+    color: rgb(226 232 240);
+    font-size: 15px;
+    line-height: 1.45;
+  }
+</style>
+<script id="teacher-pick-surgical-js">
+document.addEventListener('DOMContentLoaded', function () {
+  const openBtn = document.getElementById('teacherPickModeBtn');
+  const overlay = document.getElementById('teacherPickOverlay');
+  const closeBtn = document.getElementById('teacherPickCloseBtn');
+  const countEl = document.getElementById('teacherPickCount');
+  const infoEl = document.getElementById('teacherPickInfo');
+  const listEl = document.getElementById('teacherPickList');
+  const catEl = document.getElementById('teacherPickCategory');
+  const subEl = document.getElementById('teacherPickSubtopic');
+  const layerEl = document.getElementById('teacherPickLayer');
+  const searchEl = document.getElementById('teacherPickSearch');
+  const refreshBtn = document.getElementById('teacherPickRefreshBtn');
+  const resetBtn = document.getElementById('teacherPickResetBtn');
+
+  function getTeacherBaseItems() {
+    if (typeof baseDeckQuestions !== 'undefined' && Array.isArray(baseDeckQuestions) && baseDeckQuestions.length) return baseDeckQuestions;
+    if (typeof fullDeck !== 'undefined' && Array.isArray(fullDeck) && fullDeck.length) return fullDeck;
+    if (typeof questions !== 'undefined' && Array.isArray(questions) && questions.length) return questions;
+    return [];
+  }
+
+  function uniqueValues(items, key, extraFilter) {
+    const vals = [];
+    const seen = new Set();
+    items.forEach(item => {
+      const meta = item && item.meta ? item.meta : {};
+      if (extraFilter && !extraFilter(meta)) return;
+      const val = meta[key] || '';
+      if (val && !seen.has(val)) {
+        seen.add(val);
+        vals.push(val);
+      }
+    });
+    return vals.sort((a,b) => a.localeCompare(b));
+  }
+
+  function fillTeacherPickSelectors() {
+    const items = getTeacherBaseItems();
+    const currentFilters = (typeof getSelectionFilters === 'function') ? getSelectionFilters() : {categoryId:'',subtopicId:'',layer:''};
+
+    const categories = uniqueValues(items, 'category');
+    catEl.innerHTML = '<option value="">All categories</option>' + categories.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
+
+    // Try syncing with current visible selection by title
+    if (!catEl.value && currentFilters.categoryId && typeof loadedDeckData !== 'undefined' && loadedDeckData?.level?.categories) {
+      const cat = loadedDeckData.level.categories.find(c => c.id === currentFilters.categoryId);
+      if (cat) catEl.value = cat.title;
+    }
+
+    fillTeacherPickSubtopics();
+
+    if (!layerEl.value && currentFilters.layer) layerEl.value = currentFilters.layer;
+  }
+
+  function fillTeacherPickSubtopics() {
+    const items = getTeacherBaseItems();
+    const selectedCategory = catEl.value;
+    const subtopics = uniqueValues(items, 'subtopic', meta => !selectedCategory || meta.category === selectedCategory);
+    subEl.innerHTML = '<option value="">All subtopics</option>' + subtopics.map(v => `<option value="${v.replace(/"/g,'&quot;')}">${v}</option>`).join('');
+  }
+
+  function getTeacherFilteredItems() {
+    let items = getTeacherBaseItems().slice();
+    const category = catEl.value;
+    const subtopic = subEl.value;
+    const layer = layerEl.value;
+    const term = (searchEl.value || '').trim().toLowerCase();
+
+    if (category) items = items.filter(item => item.meta?.category === category);
+    if (subtopic) items = items.filter(item => item.meta?.subtopic === subtopic);
+    if (layer) items = items.filter(item => item.meta?.layer === layer);
+    if (term) items = items.filter(item => (item.question || '').toLowerCase().includes(term));
+
+    return items;
+  }
+
+  function renderTeacherPickList() {
+    const items = getTeacherFilteredItems();
+    countEl.textContent = `${items.length} question${items.length === 1 ? '' : 's'}`;
+    if (!items.length) {
+      listEl.innerHTML = '<div class="text-slate-400 text-sm p-2">No questions match the current teacher-pick filters.</div>';
+      return;
+    }
+
+    listEl.innerHTML = items.map((item, idx) => {
+      const meta = item.meta || {};
+      const safeQ = (item.question || '')
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      const metaLine = `${meta.level || ''} · ${meta.category || ''} · ${meta.subtopic || ''} · ${meta.layer || ''}`.replace(/^ · | · $/g,'');
+      return `
+        <button class="teacher-pick-item w-full text-left" data-teacher-pick-index="${idx}">
+          <div class="teacher-pick-meta">${metaLine}</div>
+          <div class="teacher-pick-text">${safeQ}</div>
+        </button>
+      `;
+    }).join('');
+
+    listEl.querySelectorAll('[data-teacher-pick-index]').forEach((btn, idx) => {
+      btn.addEventListener('click', function () {
+        const itemsNow = getTeacherFilteredItems();
+        const chosen = itemsNow[idx];
+        if (!chosen) return;
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+        if (typeof showResult === 'function') showResult(chosen);
+      });
+    });
+  }
+
+  function openTeacherPick() {
+    const items = getTeacherBaseItems();
+    if (!items.length) {
+      infoEl.textContent = 'Load a deck first, then open Teacher Pick Mode.';
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      countEl.textContent = '0 questions';
+      listEl.innerHTML = '<div class="text-slate-400 text-sm p-2">No deck is loaded yet.</div>';
+      return;
+    }
+    infoEl.textContent = 'Choose an exact question for classroom display.';
+    fillTeacherPickSelectors();
+    renderTeacherPickList();
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+  }
+
+  if (openBtn) openBtn.addEventListener('click', openTeacherPick);
+  if (closeBtn) closeBtn.addEventListener('click', function () {
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+  });
+  if (overlay) overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+  });
+  if (catEl) catEl.addEventListener('change', function () {
+    fillTeacherPickSubtopics();
+    renderTeacherPickList();
+  });
+  if (subEl) subEl.addEventListener('change', renderTeacherPickList);
+  if (layerEl) layerEl.addEventListener('change', renderTeacherPickList);
+  if (searchEl) searchEl.addEventListener('input', renderTeacherPickList);
+  if (refreshBtn) refreshBtn.addEventListener('click', function () {
+    fillTeacherPickSelectors();
+    renderTeacherPickList();
+  });
+  if (resetBtn) resetBtn.addEventListener('click', function () {
+    catEl.value = '';
+    fillTeacherPickSubtopics();
+    subEl.value = '';
+    layerEl.value = '';
+    searchEl.value = '';
+    renderTeacherPickList();
+  });
+});
+</script>
+
+
+<script id="spectacular-threejs-runtime">
+document.addEventListener('DOMContentLoaded', function () {
+  const canvas = document.getElementById('threeBgCanvas');
+  if (!canvas || typeof THREE === 'undefined') return;
+
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    alpha: true
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.z = 12;
+
+  const ambient = new THREE.AmbientLight(0xffffff, 0.7);
+  scene.add(ambient);
+
+  const pointA = new THREE.PointLight(0x22d3ee, 1.7, 40);
+  pointA.position.set(-6, 3, 8);
+  scene.add(pointA);
+
+  const pointB = new THREE.PointLight(0xec4899, 1.5, 40);
+  pointB.position.set(6, -2, 7);
+  scene.add(pointB);
+
+  const pointC = new THREE.PointLight(0xa855f7, 1.2, 35);
+  pointC.position.set(0, 5, 10);
+  scene.add(pointC);
+
+  const group = new THREE.Group();
+  scene.add(group);
+
+  const torusGeo = new THREE.TorusGeometry(3.4, 0.07, 16, 160);
+  const ring1 = new THREE.Mesh(
+    torusGeo,
+    new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.28 })
+  );
+  ring1.rotation.x = Math.PI * 0.62;
+  group.add(ring1);
+
+  const ring2 = new THREE.Mesh(
+    torusGeo,
+    new THREE.MeshBasicMaterial({ color: 0xec4899, transparent: true, opacity: 0.20 })
+  );
+  ring2.scale.set(1.18, 1.18, 1.18);
+  ring2.rotation.y = Math.PI * 0.38;
+  ring2.rotation.x = Math.PI * 0.18;
+  group.add(ring2);
+
+  const ring3 = new THREE.Mesh(
+    torusGeo,
+    new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.18 })
+  );
+  ring3.scale.set(0.82, 0.82, 0.82);
+  ring3.rotation.z = Math.PI * 0.3;
+  ring3.rotation.x = Math.PI * 0.85;
+  group.add(ring3);
+
+  const particlesCount = 180;
+  const pos = new Float32Array(particlesCount * 3);
+  const sizes = [];
+  for (let i = 0; i < particlesCount; i++) {
+    const r = 5 + Math.random() * 10;
+    const a = Math.random() * Math.PI * 2;
+    const y = (Math.random() - 0.5) * 10;
+    pos[i * 3] = Math.cos(a) * r;
+    pos[i * 3 + 1] = y;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 8;
+    sizes.push(0.8 + Math.random() * 1.8);
+  }
+
+  const particlesGeo = new THREE.BufferGeometry();
+  particlesGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+
+  const particlesMat = new THREE.PointsMaterial({
+    color: 0x9bdcff,
+    size: 0.085,
+    transparent: true,
+    opacity: 0.65,
+    depthWrite: false
+  });
+
+  const particles = new THREE.Points(particlesGeo, particlesMat);
+  scene.add(particles);
+
+  let mouseX = 0;
+  let mouseY = 0;
+
+  window.addEventListener('pointermove', function (e) {
+    mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+    mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+  });
+
+  window.addEventListener('resize', function () {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+  });
+
+  let frame = 0;
+  function animate() {
+    frame += 0.01;
+
+    group.rotation.y += 0.0018;
+    group.rotation.x = Math.sin(frame * 0.55) * 0.12 + mouseY * 0.08;
+    group.rotation.z += 0.0011;
+
+    ring2.rotation.x += 0.0022;
+    ring3.rotation.y -= 0.0016;
+
+    particles.rotation.y += 0.0009;
+    particles.rotation.x = mouseY * 0.05;
+    camera.position.x += ((mouseX * 0.7) - camera.position.x) * 0.02;
+    camera.position.y += ((-mouseY * 0.45) - camera.position.y) * 0.02;
+    camera.lookAt(scene.position);
+
+    renderer.render(scene, camera);
+    requestAnimationFrame(animate);
+  }
+  animate();
+});
+</script>
+
+
+
+
+
+<script id="color-settings-surgical-js">
+document.addEventListener('DOMContentLoaded', function () {
+  const btn = document.getElementById('colorSettingsBtn');
+  const overlay = document.getElementById('colorSettingsOverlay');
+  const closeBtn = document.getElementById('colorSettingsCloseBtn');
+  const presetBtns = Array.from(document.querySelectorAll('.color-preset-btn'));
+
+  function applyTheme(name) {
+    document.body.classList.remove('theme-default', 'theme-ocean', 'theme-sunset', 'theme-emerald');
+    document.body.classList.add('theme-' + name);
+    try { localStorage.setItem('speakingRouletteTheme', name); } catch (e) {}
+  }
+
+  let saved = 'default';
+  try { saved = localStorage.getItem('speakingRouletteTheme') || 'default'; } catch (e) {}
+  applyTheme(saved);
+
+  if (btn) btn.addEventListener('click', function () {
+    overlay.classList.remove('hidden');
+    overlay.classList.add('flex');
+  });
+
+  if (closeBtn) closeBtn.addEventListener('click', function () {
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+  });
+
+  if (overlay) overlay.addEventListener('click', function (e) {
+    if (e.target === overlay) {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    }
+  });
+
+  presetBtns.forEach(presetBtn => {
+    presetBtn.addEventListener('click', function () {
+      const preset = presetBtn.getAttribute('data-theme-preset') || 'default';
+      applyTheme(preset);
+    });
+  });
+});
+</script>
+
+
+<script id="teacher-popup-next-surgical-js">
+document.addEventListener('DOMContentLoaded', function () {
+  const nextBtn = document.getElementById('teacherPopupNextBtn');
+  if (!nextBtn) return;
+
+  let teacherPickCurrentIndex = -1;
+
+  function getTeacherPickItems() {
+    return Array.from(document.querySelectorAll('[data-teacher-pick-index]'));
+  }
+
+  function hookTeacherPickItems() {
+    getTeacherPickItems().forEach((btn, idx) => {
+      if (btn.dataset.popupNextHooked === '1') return;
+      btn.dataset.popupNextHooked = '1';
+      btn.addEventListener('click', function () {
+        teacherPickCurrentIndex = idx;
+      }, true);
+    });
+  }
+
+  hookTeacherPickItems();
+  const observer = new MutationObserver(hookTeacherPickItems);
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  nextBtn.addEventListener('click', function () {
+    const items = getTeacherPickItems();
+    if (!items.length) return;
+
+    if (teacherPickCurrentIndex < 0) {
+      teacherPickCurrentIndex = 0;
+      items[0].click();
+      return;
+    }
+
+    const nextIndex = teacherPickCurrentIndex + 1;
+    if (nextIndex < items.length) {
+      teacherPickCurrentIndex = nextIndex;
+      items[nextIndex].click();
+    }
+  });
+});
+</script>
+
+
+<style id="guide-surgical-css">
+  #guideContent h3 {
+    color: rgb(125 211 252);
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-top: 1rem;
+    margin-bottom: 0.45rem;
+  }
+  #guideContent p { margin-bottom: 0.65rem; }
+  #guideContent .guide-item { margin-bottom: 0.65rem; }
+  #guideContent .guide-label { color: rgb(255 255 255); font-weight: 700; }
+</style>
+<script id="guide-surgical-js">
+document.addEventListener('DOMContentLoaded', function () {
+  const guideBtn = document.getElementById('guideBtn');
+  const guideOverlay = document.getElementById('guideOverlay');
+  const guideCloseBtn = document.getElementById('guideCloseBtn');
+  const guideLangToggleBtn = document.getElementById('guideLangToggleBtn');
+  const guideTitle = document.getElementById('guideTitle');
+  const guideSubtitle = document.getElementById('guideSubtitle');
+  const guideContent = document.getElementById('guideContent');
+  if (!guideBtn || !guideOverlay || !guideCloseBtn || !guideLangToggleBtn || !guideTitle || !guideSubtitle || !guideContent) return;
+
+  let guideLang = 'en';
+  const guideTexts = {
+    en: {
+      title: 'Guide',
+      subtitle: 'Program functions, menu points and buttons.',
+      close: 'Close',
+      toggle: 'HU',
+      html: `
+        <h3>What this program does</h3>
+        <p>This app is a speaking-question tool built for B2 and C1 speaking decks. It can load a structured JSON deck, display questions attractively, and help the teacher either choose an exact question or move through questions quickly in class.</p>
+        <h3>Main functions</h3>
+        <div class="guide-item"><span class="guide-label">Initialize Deck (JSON):</span> Loads a B2 or C1 master JSON deck into the app.</div>
+        <div class="guide-item"><span class="guide-label">Deck loaded:</span> Confirms that the deck has been loaded successfully.</div>
+        <div class="guide-item"><span class="guide-label">Selection Console:</span> Lets you filter by category, subtopic and layer.</div>
+        <div class="guide-item"><span class="guide-label">Load selection into picker:</span> Sends the chosen filtered pool into the slot-machine picker.</div>
+        <div class="guide-item"><span class="guide-label">Ask 1 random question now:</span> Shows one random question from the current filtered pool immediately.</div>
+        <div class="guide-item"><span class="guide-label">Start exam simulation:</span> Runs the guided exam-style sequence: 1 warmUp, 2 main, 2 followUp, 1 challenge. If a subtopic is selected, it uses that subtopic. Otherwise, it uses the current available pool more broadly.</div>
+        <div class="guide-item"><span class="guide-label">Reset selection:</span> Clears the current filters.</div>
+        <h3>Teacher toolbar</h3>
+        <div class="guide-item"><span class="guide-label">Fullscreen:</span> Switches the app into fullscreen mode.</div>
+        <div class="guide-item"><span class="guide-label">Guide:</span> Opens this help panel.</div>
+        <div class="guide-item"><span class="guide-label">Large Text:</span> Enlarges the displayed question text.</div>
+        <div class="guide-item"><span class="guide-label">Teacher Pick:</span> Opens the teacher-pick mode where you can choose an exact question.</div>
+        <div class="guide-item"><span class="guide-label">Colour Settings:</span> Changes the visual theme of the app.</div>
+        <div class="guide-item"><span class="guide-label">Copy Question:</span> Copies the current question text.</div>
+        <h3>Teacher Pick mode</h3>
+        <div class="guide-item"><span class="guide-label">Category / Subtopic / Layer / Search:</span> Narrow the list of questions.</div>
+        <div class="guide-item"><span class="guide-label">Question list:</span> Click any question to show it immediately.</div>
+        <div class="guide-item"><span class="guide-label">Next button in the popup:</span> Moves on to the next question in the current Teacher Pick list without returning to the menu.</div>
+        <h3>Question popup buttons</h3>
+        <div class="guide-item"><span class="guide-label">Replay Audio:</span> Replays the spoken version of the current question.</div>
+        <div class="guide-item"><span class="guide-label">Acknowledge:</span> Closes the popup and returns to the app view.</div>
+        <div class="guide-item"><span class="guide-label">Stop:</span> Stops audio playback.</div>
+        <div class="guide-item"><span class="guide-label">Next:</span> In Teacher Pick mode, jumps to the next visible question in the current Teacher Pick sequence.</div>
+      `
+    },
+    hu: {
+      title: 'Útmutató',
+      subtitle: 'A program funkciói, menüpontjai és gombjai.',
+      close: 'Bezárás',
+      toggle: 'EN',
+      html: `
+        <h3>Mire való ez a program?</h3>
+        <p>Ez az app egy beszédkészséget fejlesztő kérdésmegjelenítő eszköz B2 és C1 szintű speaking deckekhez. Be tud tölteni strukturált JSON-fájlokat, látványosan meg tud jeleníteni kérdéseket, és segíti a tanárt abban, hogy pontos kérdést válasszon vagy gyorsan haladjon a kérdések között órán.</p>
+        <h3>Fő funkciók</h3>
+        <div class="guide-item"><span class="guide-label">Initialize Deck (JSON):</span> Betölti a B2 vagy C1 master JSON-fájlt az appba.</div>
+        <div class="guide-item"><span class="guide-label">Deck loaded:</span> Jelzi, hogy a deck sikeresen betöltődött.</div>
+        <div class="guide-item"><span class="guide-label">Selection Console:</span> Szűrést tesz lehetővé kategória, altéma és réteg szerint.</div>
+        <div class="guide-item"><span class="guide-label">Load selection into picker:</span> A kiválasztott szűrt kérdéskört átteszi a slot-machine pickerbe.</div>
+        <div class="guide-item"><span class="guide-label">Ask 1 random question now:</span> Azonnal megjelenít egy véletlen kérdést az aktuális szűrésből.</div>
+        <div class="guide-item"><span class="guide-label">Start exam simulation:</span> Elindít egy vezetett, vizsgaszerű kérdéssort ebben a sorrendben: 1 warmUp, 2 main, 2 followUp, 1 challenge. Ha ki van választva altéma, akkor azt használja. Ha nincs, akkor tágabban az aktuálisan elérhető kérdéskörből dolgozik.</div>
+        <div class="guide-item"><span class="guide-label">Reset selection:</span> Törli az aktuális szűréseket.</div>
+        <h3>Tanári eszköztár</h3>
+        <div class="guide-item"><span class="guide-label">Fullscreen:</span> Teljes képernyős módba kapcsolja az appot.</div>
+        <div class="guide-item"><span class="guide-label">Guide:</span> Megnyitja ezt a súgópanelt.</div>
+        <div class="guide-item"><span class="guide-label">Large Text:</span> Megnöveli a megjelenített kérdés betűméretét.</div>
+        <div class="guide-item"><span class="guide-label">Teacher Pick:</span> Megnyitja a Teacher Pick módot, ahol pontos kérdés választható.</div>
+        <div class="guide-item"><span class="guide-label">Colour Settings:</span> Módosítja az app vizuális színvilágát.</div>
+        <div class="guide-item"><span class="guide-label">Copy Question:</span> Kimásolja az aktuális kérdés szövegét.</div>
+        <h3>Teacher Pick mód</h3>
+        <div class="guide-item"><span class="guide-label">Category / Subtopic / Layer / Search:</span> Szűkíti a kérdések listáját.</div>
+        <div class="guide-item"><span class="guide-label">Question list:</span> Bármelyik kérdésre kattintva az azonnal megjelenik.</div>
+        <div class="guide-item"><span class="guide-label">Next gomb a felugró ablakban:</span> Visszalépés nélkül továbblép a jelenlegi Teacher Pick-lista következő kérdésére.</div>
+        <h3>A kérdésfelugró ablak gombjai</h3>
+        <div class="guide-item"><span class="guide-label">Replay Audio:</span> Újra lejátssza az aktuális kérdés hangos változatát.</div>
+        <div class="guide-item"><span class="guide-label">Acknowledge:</span> Bezárja a felugró ablakot, és visszatér az app nézetéhez.</div>
+        <div class="guide-item"><span class="guide-label">Stop:</span> Leállítja a hang lejátszását.</div>
+        <div class="guide-item"><span class="guide-label">Next:</span> Teacher Pick módban a jelenlegi, látható listában a következő kérdésre lép.</div>
+      `
+    }
+  };
+
+  function renderGuide() {
+    const t = guideTexts[guideLang];
+    guideTitle.textContent = t.title;
+    guideSubtitle.textContent = t.subtitle;
+    guideCloseBtn.textContent = t.close;
+    guideLangToggleBtn.textContent = t.toggle;
+    guideContent.innerHTML = t.html;
+  }
+
+  renderGuide();
+
+  guideBtn.addEventListener('click', function () {
+    renderGuide();
+    guideOverlay.classList.remove('hidden');
+    guideOverlay.classList.add('flex');
+  });
+  guideCloseBtn.addEventListener('click', function () {
+    guideOverlay.classList.add('hidden');
+    guideOverlay.classList.remove('flex');
+  });
+  guideLangToggleBtn.addEventListener('click', function () {
+    guideLang = guideLang === 'en' ? 'hu' : 'en';
+    renderGuide();
+  });
+  guideOverlay.addEventListener('click', function (e) {
+    if (e.target === guideOverlay) {
+      guideOverlay.classList.add('hidden');
+      guideOverlay.classList.remove('flex');
+    }
+  });
+});
+</script>
+
+
+<script id="teacher-tools-surgical-js">
+document.addEventListener('DOMContentLoaded', function () {
+  const fullscreenBtn = document.getElementById('teacherFullscreenBtn');
+  const largeTextBtn = document.getElementById('teacherLargeTextBtn');
+  const copyQuestionBtn = document.getElementById('teacherCopyQuestionBtn');
+
+  function getQuestionElement() {
+    return document.getElementById('resultQuestion');
+  }
+
+  function getCurrentQuestionText() {
+    const q = getQuestionElement();
+    return q ? (q.innerText || q.textContent || '').trim() : '';
+  }
+
+  // Fullscreen
+  if (fullscreenBtn) {
+    fullscreenBtn.addEventListener('click', async function () {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (e) {
+        console.warn('Fullscreen failed:', e);
+      }
+    });
+
+    document.addEventListener('fullscreenchange', function () {
+      fullscreenBtn.textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen';
+    });
+  }
+
+  // Large text
+  if (largeTextBtn) {
+    largeTextBtn.addEventListener('click', function () {
+      const q = getQuestionElement();
+      if (!q) return;
+
+      document.body.classList.toggle('teacher-large-text');
+      const active = document.body.classList.contains('teacher-large-text');
+
+      if (active) {
+        q.style.fontSize = '4rem';
+        q.style.lineHeight = '1.12';
+      } else {
+        q.style.fontSize = '';
+        q.style.lineHeight = '';
+      }
+
+      largeTextBtn.textContent = active ? 'Normal Text' : 'Large Text';
+    });
+  }
+
+  // Copy question
+  if (copyQuestionBtn) {
+    copyQuestionBtn.addEventListener('click', async function () {
+      const txt = getCurrentQuestionText();
+      if (!txt) return;
+
+      try {
+        await navigator.clipboard.writeText(txt);
+      } catch (e) {
+        // Fallback
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        ta.remove();
+      }
+
+      const old = copyQuestionBtn.textContent;
+      copyQuestionBtn.textContent = 'Copied';
+      setTimeout(() => {
+        copyQuestionBtn.textContent = old;
+      }, 1200);
+    });
+  }
+});
+</script>
+
+
+<script id="teacher-popup-next-fallback-fix-js">
+document.addEventListener('DOMContentLoaded', function () {
+  const nextBtn = document.getElementById('teacherPopupNextBtn');
+  if (!nextBtn) return;
+
+  function sameQuestion(a, b) {
+    if (!a || !b) return false;
+    const aq = (a.question || '').trim();
+    const bq = (b.question || '').trim();
+    if (!aq || aq !== bq) return false;
+    const am = a.meta || {};
+    const bm = b.meta || {};
+    return (am.category || '') === (bm.category || '') &&
+           (am.subtopic || '') === (bm.subtopic || '') &&
+           (am.layer || '') === (bm.layer || '');
+  }
+
+  function moveNextFromCurrentPool() {
+    try {
+      if (!Array.isArray(window.questions) || !window.questions.length || !window.showResult) return false;
+
+      const current = window.selectedItem || null;
+      if (!current) {
+        window.showResult(window.questions[0]);
+        setTimeout(() => {
+          const replayBtnEl = document.getElementById('replayBtn');
+          if (replayBtnEl) replayBtnEl.click();
+        }, 80);
+        return true;
+      }
+
+      let idx = window.questions.findIndex(item => sameQuestion(item, current) || item === current);
+      if (idx === -1) idx = 0;
+
+      const nextIndex = idx + 1;
+      if (nextIndex < window.questions.length) {
+        window.showResult(window.questions[nextIndex]);
+        setTimeout(() => {
+          const replayBtnEl = document.getElementById('replayBtn');
+          if (replayBtnEl) replayBtnEl.click();
+        }, 80);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      console.warn('Current-pool next failed:', e);
+      return false;
+    }
+  }
+
+  nextBtn.addEventListener('click', function () {
+    // Fallback path for normal picker / selection-console flow
+    moveNextFromCurrentPool();
+  }, true);
+});
+</script>
+
+</body>
+</html>
